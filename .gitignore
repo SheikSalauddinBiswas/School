@@ -1,0 +1,17 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Dependencies / build output
+node_modules/
+dist/
+build/
+.vercel/
+
+# Local env / logs — never commit secrets
+.env
+.env.*
+!.env.example
+*.log
