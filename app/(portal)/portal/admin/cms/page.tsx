@@ -1,0 +1,60 @@
+import { redirect } from "next/navigation";
+import { CmsForms } from "@/components/forms-portal";
+import { PageHead, StatCard } from "@/components/ui";
+import { getSession } from "@/lib/auth";
+import { classLabel } from "@/lib/data";
+import { getStore } from "@/lib/store";
+import { SectionCard, sortNotices } from "../../_shared";
+
+export default async function AdminCmsPage() {
+  const session = await getSession();
+  if (!session) redirect("/login?next=/portal/admin/cms");
+  const store = await getStore();
+  const [settings, notices, gallery, events, classes, subjects, exams] =
+    await Promise.all([
+      store.getSettings(),
+      store.listNotices(),
+      store.listGallery(),
+      store.listEvents(),
+      store.listClasses(),
+      store.listSubjects(),
+      store.listExams(),
+    ]);
+
+  return (
+    <div>
+      <PageHead
+        title="ওয়েবসাইট CMS"
+        sub="প্রতিষ্ঠানের তথ্য, নোটিস, গ্যালারি, ইভেন্ট এবং শ্রেণি/বিষয়/পরীক্ষা এখান থেকে হালনাগাদ করুন — সংরক্ষণ করলেই পাবলিক ওয়েবসাইটে দেখা যাবে।"
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
+        <StatCard label="প্রতিষ্ঠান" value={settings.schoolName}
+          hint={settings.admissionOpen ? "অনলাইন ভর্তি চালু" : "অনলাইন ভর্তি বন্ধ"} />
+        <StatCard label="নোটিস" value={String(notices.length)} />
+        <StatCard label="গ্যালারির ছবি" value={String(gallery.length)} />
+        <StatCard label="ইভেন্ট" value={String(events.length)} />
+      </div>
+
+      <SectionCard title="কনটেন্ট ব্যবস্থাপনা">
+        <CmsForms
+          settings={settings}
+          notices={sortNotices(notices)}
+          gallery={gallery}
+          events={[...events].sort((a, b) => a.startsAt.localeCompare(b.startsAt))}
+          academics={{
+            classes: [...classes]
+              .sort((a, b) => a.level - b.level)
+              .map((c) => ({ id: c.id, label: classLabel(classes, c.id) })),
+            subjects: subjects.map((sub) => ({
+              id: sub.id, label: `${sub.name} (${sub.code})`,
+            })),
+            exams: exams.map((x) => ({
+              id: x.id, label: `${x.name} — ${x.term} ${x.year}`,
+            })),
+          }}
+        />
+      </SectionCard>
+    </div>
+  );
+}

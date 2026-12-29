@@ -1,17 +1,11 @@
-# OS / editor
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
-
-# Dependencies / build output
 node_modules/
-dist/
-build/
-.vercel/
-
-# Local env / logs — never commit secrets
+.next/
+out/
 .env
 .env.*
 !.env.example
-*.log
+*.tsbuildinfo
+next-env.d.ts
+coverage/
+.DS_Store
+tsconfig.tsbuildinfo

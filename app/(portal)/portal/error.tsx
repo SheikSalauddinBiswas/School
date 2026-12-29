@@ -1,0 +1,29 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect } from "react";
+
+export default function PortalError({ error, reset }: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  useEffect(() => {
+    console.error("[portal]", error);
+  }, [error]);
+
+  return (
+    <div className="card p-8 text-center view-in">
+      <div className="text-2xl font-bold">কিছু একটা সমস্যা হয়েছে</div>
+      <p className="muted mt-2 max-w-md mx-auto">
+        পেজটি লোড করা যায়নি। আপনার তথ্য নিরাপদ আছে — আবার চেষ্টা করুন,
+        না হলে একটু পরে ফিরে আসুন।
+      </p>
+      <div className="flex flex-wrap justify-center gap-3 mt-5">
+        <button type="button" className="btn btn-primary" onClick={() => reset()}>
+          আবার চেষ্টা করুন
+        </button>
+        <Link href="/portal" className="btn">পোর্টালের হোমে যান</Link>
+      </div>
+    </div>
+  );
+}

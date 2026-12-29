@@ -1,0 +1,30 @@
+import { fail, ok, rateLimit } from "@/lib/api";
+import { getStore } from "@/lib/store";
+import { admissionTrackSchema, normalizePhone } from "@/lib/validation";
+
+export async function POST(req: Request) {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+  if (!rateLimit(`track:${ip}`, 30, 10 * 60 * 1000)) {
+    return fail(429, "rate_limited", "কিছুক্ষণ পরে আবার চেষ্টা করুন।");
+  }
+  const parsed = admissionTrackSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return fail(400, "invalid_input", "ট্র্যাকিং আইডি ও অভিভাবকের ফোন নম্বর দিন।");
+  const store = await getStore();
+  const admission = await store.getAdmissionByTracking(parsed.data.trackingId.trim());
+  // Guardian phone (normalised) must match — tracking ID alone never
+  // reveals an application.
+  if (!admission ||
+      normalizePhone(admission.guardianPhone) !== parsed.data.guardianPhone) {
+    return fail(404, "not_found", "এই তথ্যে কোনো আবেদন পাওয়া যায়নি।");
+  }
+  return ok({
+    admission: {
+      trackingId: admission.trackingId,
+      applicantName: admission.applicantName,
+      classApplied: admission.classApplied,
+      status: admission.status,
+      paymentStatus: admission.paymentStatus,
+      createdAt: admission.createdAt,
+    },
+  });
+}

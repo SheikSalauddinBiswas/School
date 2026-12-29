@@ -1,195 +1,136 @@
-# CampusMark — Futuristic School & College Management Web App
+# CampusMark School & College — Futuristic Digital Campus
 
-A futuristic digital-campus web app for a school/college: public website plus
-**Student, Teacher, Guardian and Admin portals**, built from the client's
-blueprint with a Neo-Glass / Cyber-Academic design system. Mobile-first,
-Bangla-first UI, installable PWA shell, deployable on **Vercel + Neon**
-(same proven standalone pattern as MasterKhata).
+A production-shaped school/college management web app: public website,
+online admission, notice board, gallery, and Student / Teacher / Guardian /
+Admin portals with attendance, results & GPA, fee payment, assignments,
+library, leave, CMS, analytics and audit log.
 
-> **Demo status:** this repository ships with realistic demo data and demo
-> logins so the client can test every portal. The institution name
-> **CampusMark** is a sample — rename it (and the logo) from
-> **Admin → CMS → Homepage ও প্রতিষ্ঠানের তথ্য** once the client's own
-> name/logo are known. Payment gateway and SMS are **simulated** in this
-> version and labelled as such in the UI — no real money moves.
+Design & Developed by **Dhara Dev**. Sample institution name "CampusMark"
+is editable from Admin → CMS once the client's real name/logo are known.
 
-Design & Developed by **Dhara Dev**.
+## Stack
 
----
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 15 (App Router) + React 19 + TypeScript (strict) |
+| Styling | Tailwind CSS v4 + design tokens (`app/globals.css`) |
+| Database | PostgreSQL (Neon) via Prisma ORM — relational schema + migrations |
+| Auth | Server-side login, bcrypt password hashes, signed httpOnly cookie session (jose), role-based access in middleware **and** per-record checks in every API route |
+| Validation | Zod on every API input |
+| Payments | Gateway adapter boundary (`lib/payments.ts`) — simulated adapter shipped; bKash/SSLCommerz/Nagad plug in behind the same interface |
+| Hosting | Vercel (framework auto-detected) |
 
-## Features
+## Architecture
 
-### Public website
-- Live announcement ticker, interactive hero with holographic cards
-  (mouse parallax), bento-grid campus stats, event countdown
-- **Ctrl+K command palette** — jump to notices, teachers, results, fees
-- Scroll-telling history timeline, principal's message, top students,
-  event calendar
-- About (mission/vision, governing body, facilities)
-- Academics — classes/sections, syllabus download, class & exam routines,
-  teacher directory with department filter + search
-- Digital Notice Board — category filter (পরীক্ষা/ছুটি/ভর্তি/ইভেন্ট),
-  search, read + print/PDF
-- Media Gallery — albums, masonry layout, lightbox, video-tour slot
-- **Online Admission** — 6-step smart form (personal → guardian →
-  previous result → photo upload → payment → admit card print) with
-  tracking ID and application-status lookup
-- Contact — map link, hotline, message form (saved to Admin inbox)
-- AI Campus Assistant chatbot (rule-based, answers from app data:
-  admission, fees, routine, exams, notices, contact)
-- Dark **Deep Midnight Glass** / light **Frosted Pearl** dual theme,
-  glassmorphism, aurora + grid backdrop, magnetic buttons,
-  skeleton loading, mobile bottom-dock navigation
+```
+Browser ──► Next.js App Router
+              ├─ Server Components (public pages + portals, real routes)
+              ├─ Client Components (forms, theme, Ctrl+K palette, chatbot)
+              ├─ API Routes (/api/*, zod-validated, audit-logged writes)
+              └─ Middleware (session + role guard for /portal/*)
+                        │
+                   lib/store.ts  (repository interface)
+                    ├─ PrismaStore ──► PostgreSQL (Neon)   [DATABASE_URL set]
+                    └─ MemoryStore ──► seeded demo data    [no DATABASE_URL]
+```
 
-### Student portal
-- Dashboard (today's classes, attendance %, GPA, due-fee alert, notices)
-- Weekly routine, attendance chart + recent record
-- Results per term with GPA analysis graph (vs previous term) and
-  printable marksheet
-- Monthly fee invoices, bKash/Nagad/Card payment flow (simulated),
-  QR-coded digital money receipt (print/PDF)
-- Homework submission with teacher feedback, study materials,
-  library book tracking, leave application
-- **3D flip digital ID card** (tap to flip: photo/roll ↔ QR + emergency)
-- Profile edit (photo/phone/address/password); sensitive-field changes
-  (roll/class/date of birth) via Admin-approval request
+**Demo mode:** if `DATABASE_URL` is not set, the app runs on seeded
+in-memory demo data so the client presentation works immediately.
+`/api/health` reports this honestly (`database: "demo"`), the portal header
+shows "ডেমো মোড", and data resets on server restart. With Neon connected,
+demo data/accounts, one-click demo logins and the simulated payment
+gateway stay **off** unless `DEMO_MODE=true` is set — use that only for the
+client-demo deployment, and remove it (plus change demo passwords) before
+real student data. In production database mode a strong `AUTH_SECRET`
+(>=32 chars) is required; the app refuses to sign sessions without it.
 
-### Teacher portal
-- Digital attendance (Present/Late/Absent) in under a minute — reflects
-  instantly in Student and Guardian views; absent students generate a
-  guardian notification record
-- Marks entry with automatic grade/GPA calculation and **CSV import**
-  (`roll,marks` per line)
-- Assignment creation, submission review with feedback + marks
-- Study-material publishing, own class schedule, profile, leave application
+## Routes
 
-### Guardian portal
-- Child overview: attendance, latest GPA, due fees, notifications
-- Attendance, results + marksheet, fee payment + receipt, notices
+Public: `/` `/about` `/academics` `/academics/teachers` `/notices`
+`/notices/[id]` `/gallery` `/admission` `/admission/track` `/contact` `/login`
 
-### Admin panel (Super Admin)
-- Analytics dashboard — students, teachers, fee collection vs due,
-  today's attendance, 6-month collection chart, class-wise chart
-- Admission approval — shortlist/approve/reject; approving auto-creates
-  the student record **and** a student login (temporary password shown)
-- Student/teacher management, discount & scholarship fields, promotion
-  (whole class to next class), class/section/subject management
-- Finance — fee setup (school/college/admission), monthly invoice
-  generation, offline cash payment verification, income/expense entry,
-  printable monthly income–expense report
-- CMS — publish notices, add gallery photos, create events, edit
-  homepage/institution info without code
-- Approvals — leave applications, profile-change requests
-- Contact-message inbox, full **audit log**, JSON backup export/restore
+Portal: `/portal` (redirects by role) · `/portal/student` (+ `/results`
+`/fees` `/id-card` `/assignments` `/leave`) · `/portal/teacher`
+(+ `/attendance` `/marks` `/assignments` `/leave`) · `/portal/guardian` ·
+`/portal/admin` (+ `/admissions` `/students` `/teachers` `/finance` `/cms`
+`/audit`)
 
-### Data model (per blueprint)
-`Users, Students, Teachers, Classes, Subjects, Attendance, Results,
-FeeInvoices, Admissions, Notices, Gallery` (+ events, assignments,
-submissions, materials, library, leaves, messages, notifications,
-expenses, profile requests, audit). Role-based access: each role only
-sees its own portal. Passwords are stored as SHA-256 hashes, never
-shown in plain text.
+API: `/api/health` `/api/auth/*` `/api/search` `/api/chat` `/api/notices`
+`/api/admissions` `/api/admissions/track` `/api/contact` `/api/attendance`
+`/api/marks` `/api/fees/pay` `/api/assignments` `/api/leave` `/api/profile`
+`/api/admin/*`
 
----
+## Demo logins (change/remove before real data)
 
-## Demo logins
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@campusmark.edu | admin123 |
+| Teacher | teacher@campusmark.edu | teacher123 |
+| Student | student@campusmark.edu | student123 |
+| Guardian | guardian@campusmark.edu | guardian123 |
 
-Shown on the login screen too — one click to enter each portal:
+The login page shows one-click demo cards for phone testing.
+**Before entering real student data:** change these passwords (in-app
+password change exists), set a strong `AUTH_SECRET`, and connect Neon.
 
-| Role     | Email                    | Password      |
-|----------|--------------------------|---------------|
-| Admin    | `admin@campusmark.edu`   | `admin123`    |
-| Teacher  | `teacher@campusmark.edu` | `teacher123`  |
-| Student  | `student@campusmark.edu` | `student123`  |
-| Guardian | `guardian@campusmark.edu`| `guardian123` |
-
-⚠️ Change/remove these before any real client data goes in.
-
----
-
-## Run locally
-
-No build step. Any static server works (cloud sync simply stays off
-without the API, data persists in `localStorage`):
+## Local setup
 
 ```bash
-npm run dev          # python3 -m http.server 5173
-# open http://localhost:5173
-npm run check        # JS syntax checks
+npm install
+cp .env.example .env        # set DATABASE_URL + AUTH_SECRET (optional for demo mode)
+npm run db:generate
+npm run db:migrate          # only when DATABASE_URL is set
+npm run db:seed             # idempotent demo seed
+npm run dev                 # http://localhost:3000
 ```
 
-## Deploy on Vercel + Neon (shared cloud data)
+Without `DATABASE_URL`, `npm run dev` works immediately in demo mode.
 
-1. In Vercel: **Add New → Project → Import** this GitHub repository
-   (`SheikSalauddinBiswas/School`). Framework preset: **Other**;
-   no build command, output is the repo root.
-2. In the Vercel project: **Storage → Create Database → Neon** (free
-   tier) and connect it to the project. This injects the
-   **`DATABASE_URL`** environment variable automatically.
-   (Aliases `DATABASE_URL_UNPOOLED`, `POSTGRES_URL`,
-   `POSTGRES_URL_NON_POOLING`, `POSTGRES_PRISMA_URL` are also accepted.)
-3. **Redeploy** the project so the function picks up the env var.
-4. Open the site: the first visit seeds demo data into Neon; from then
-   on every device shares the same data. The portal header shows
-   “☁ Cloud connected”.
+## Deploy on Vercel + Neon
 
-Until step 2 is done the site still works — each device keeps its own
-data in `localStorage` (“📱 This device (demo)” in the portal header).
+1. Import this repository in Vercel — framework preset **Next.js** is
+   auto-detected. Build command: `npm run vercel-build`
+   (generates Prisma client, runs `prisma migrate deploy` only when
+   `DATABASE_URL` is present, then `next build`).
+2. **Storage → Neon**: create/connect a Neon database. Vercel injects
+   `DATABASE_URL` automatically.
+3. **Settings → Environment Variables**: add `AUTH_SECRET`
+   (long random value >=32 chars, e.g. `openssl rand -base64 48`) and,
+   for the client-demo deployment, `DEMO_MODE=true` (seeds demo data +
+   demo logins + simulated payments into Neon). Optionally
+   `NEXT_PUBLIC_SITE_URL` with the final domain.
+4. **Redeploy** after adding variables. First request seeds demo data if
+   the database is empty; `/api/health` should then report
+   `database: "connected"` and the portal header "Cloud connected".
 
-### How sync works
-- `GET /api/state` loads the whole school state JSON from Neon
-  (single-row `school_state` table, created automatically).
-- `PUT /api/state` saves with a monotonic `revision`; the client sends
-  `expectedVersion` = the revision it loaded. If another device saved
-  first, the save is rejected `409` and nothing is overwritten — the
-  client reloads the latest data and asks the user to retry.
-  **No silent overwrite of attendance, marks or fees.**
-- No database configured → API answers `503 database_not_configured`
-  and the client calmly uses its local fallback.
+## Verify
 
-## Project structure
-
-```
-index.html              App shell (ticker, navbar, dock, chatbot, palette)
-css/styles.css          Neo-Glass design system (dual theme)
-js/app.js               Whole app: seed data, sync, public site, 4 portals
-api/state.js            Vercel serverless route (GET/PUT state)
-api/_stateCore.js       Version-checked state handler (unit-testable)
-api/_db.js              Neon connection (accepts all env aliases)
-assets/icon.svg         App icon / favicon
-manifest.webmanifest    PWA manifest
-vercel.json             Security/cache headers
-docs/ARCHITECTURE.md    Architecture summary
-docs/UI-UX.md           UI/UX summary (full file: 16-page PDF)
+```bash
+npm run typecheck
+npm run lint
+npm test          # vitest: grades/GPA, payments, validation, auth, seed
+npm run build     # prisma generate + next build
 ```
 
-## Honest limitations (before real client launch)
+## Security notes
 
-- **Payments are simulated.** bKash/Nagad/Card flows and receipts are
-  complete in the UI, but no gateway is connected and no money moves.
-  Production needs the client's merchant account
-  (bKash PGW / Nagad / SSLCommerz / ShurjoPay) plus server-side
-  callback verification.
-- **SMS/email are simulated.** Absence alerts and admission decisions
-  create notification records in-app; real SMS/email sending needs a
-  provider account and server-side sending.
-- **Auth hardening needed before real student data.** This demo keeps
-  the whole state in one JSON document served by `/api/state` and does
-  role checks in the client (passwords hashed). Before storing real
-  student/guardian data, move to server-side authentication (JWT +
-  bcrypt + RBAC per the blueprint), per-role API authorization, and
-  split tables (PostgreSQL + Prisma) so a browser never receives other
-  students' records.
-- **File storage:** photos are compressed in-browser and kept in state
-  (fine for demo scale). Production should use Cloudinary/S3/R2 for
-  gallery, student photos and notice PDFs.
-- Demo data (students, results, fees) is sample content — replace via
-  Admin panel, or restore a clean backup, before handover.
+- Passwords are bcrypt-hashed; sessions are signed, httpOnly, SameSite=Lax,
+  Secure in production. Login has rate limiting + 5-attempt/15-minute lockout.
+- Every API route re-checks role **and record ownership** (student = own
+  data, guardian = own child, teacher = own classes/subjects).
+- Admission tracking requires the guardian phone number, not just the ID.
+- Fee payment is idempotent (idempotency key → deterministic transaction);
+  duplicate payments cannot double-charge an invoice.
+- Writes are audit-logged (Admin → Audit). Security headers are set in
+  `next.config.ts`. Secrets live only in environment variables.
 
-## Roadmap (blueprint phases)
+## Honest limitations
 
-1. ✅ Design system + public frontend + portals (this repo)
-2. Client branding (name/logo), real content, domain
-3. Server auth (JWT/RBAC) + relational tables
-4. Real payment gateway + SMS/email provider
-5. File storage (Cloudinary/R2), security review, launch
+- **Payment gateway is simulated** (labelled in the UI): no real money
+  moves until merchant credentials for bKash/SSLCommerz/Nagad are added
+  behind `lib/payments.ts`.
+- **SMS/email notifications** are recorded in-app (guardian notification
+  records); no SMS provider is connected yet.
+- Demo credentials and demo data must be replaced before real use.
+- Photo upload stores the file name only in this version; connect object
+  storage (Cloudinary/S3/R2) for real uploads.

@@ -1,66 +1,52 @@
-# Architecture — CampusMark School & College Web App
+# Architecture — CampusMark Digital Campus
 
-Standalone (GitHub/Vercel) copy of the client school/college web app,
-kept in step with the Muse Space version (`futuristic-school-college-website`)
-and the delivered 16-page UI/UX design PDF
-(`school-project-ui-ux-design.pdf`).
+## Layers
+- **Presentation**: Next.js App Router. Server Components by default;
+  Client Components only for forms, theme, Ctrl+K palette, chatbot,
+  charts, flip ID card, gallery lightbox.
+- **Routing**: real file-system routes for every public page and portal
+  screen (no hash routing). Route groups `(public)` and `(portal)` give
+  each area its own layout/chrome without affecting URLs.
+- **API**: REST route handlers under `app/api/*`, zod-validated, calm
+  error JSON `{ ok:false, error:{ code, message } }`, audit log on writes.
+- **Auth**: bcrypt + signed JWT in httpOnly cookie (jose). Middleware
+  guards `/portal/*` by role segment; every API route re-checks role and
+  record ownership. Login rate limit + 5-attempt/15-minute lockout.
+- **Data**: repository interface `lib/store.ts`.
+  - `PrismaStore` → PostgreSQL (Neon), relational schema in
+    `prisma/schema.prisma`, migrations in `prisma/migrations/`.
+  - `MemoryStore` → seeded demo data when `DATABASE_URL` is absent;
+    `/api/health` and the portal header label demo mode honestly.
+  - One seed builder (`lib/seed-data.ts`) feeds both, so demo and
+    production start from identical data.
+- **Payments**: `lib/payments.ts` adapter boundary. Simulated adapter
+  shipped; real bKash/SSLCommerz/Nagad adapter implements the same
+  interface and verifies IPN signatures server-side before marking paid.
 
-## Stack (this repo)
+## Data model (blueprint)
+User, Student, Teacher (+ TeacherSubject/TeacherClass joins), Guardian,
+ClassRoom, Subject, Attendance (unique student+date), Exam, Result
+(unique student+exam+subject, grade/GPA computed server-side), FeeInvoice
+(unique student+month+year), Payment (unique trxId), Admission (unique
+trackingId), Notice, GalleryItem, Event, Assignment, Submission (unique
+assignment+student), LibraryLoan, LeaveRequest, ProfileChangeRequest,
+Message, Notification, AuditLog, SiteSettings. Indexes on the searches the
+app actually runs (class, status, date, category+publishedAt, ...).
 
-| Layer | Choice | Why |
-|---|---|---|
-| Frontend | Plain HTML/CSS/JS, hash routing | No build step, fast on phones, same proven pattern as MasterKhata standalone |
-| Styling | Hand-written design system (`css/styles.css`) | Neo-Glass dual theme, glassmorphism, aurora/grid |
-| API | Vercel serverless function `api/state.js` | Zero-server ops on Vercel free tier |
-| Database | Neon Postgres via `@neondatabase/serverless` | Free tier, `DATABASE_URL` injected by Vercel Marketplace |
-| State | One JSON document, single row `school_state` | Whole-school demo state; revision-checked saves |
-| Fallback | `localStorage` cache | Works before env setup and offline-ish |
+## Key flows
+- Admission: 6-step form → POST /api/admissions (simulated fee) →
+  tracking ID → guardian tracks with phone verification → Admin approves
+  → login user + student record + temporary password created → audit.
+- Attendance: teacher (own class only) → upsert per student+date →
+  student/guardian views + guardian notification record for absences.
+- Marks: teacher (own subject only, CSV import supported) → server
+  computes grade/GPA → student marksheet (print/PDF).
+- Fees: invoice → simulated gateway with idempotency key → payment row +
+  invoice PAID + QR receipt; retries cannot double-charge.
+- CMS: admin notices/gallery/events/settings appear on the public site
+  immediately (server-rendered from the store).
 
-The blueprint's production stack (React/Next.js + Node + PostgreSQL/Prisma
-+ JWT/RBAC + Cloudinary + SSLCommerz/bKash + Socket.io) remains the
-long-term target; this repo is the deployable client-demo step that
-already implements every blueprint module functionally. See README
-“Honest limitations” for what must harden before real student data.
-
-## Sync protocol
-
-- `GET /api/state` → `{ data, updatedAt, version }`
-  (`data: null` on a fresh database; client seeds and saves).
-- `GET /api/state?ping=1` → heartbeat `{ ok, version }`.
-- `PUT /api/state` with `{ data, expectedVersion }`:
-  - `expectedVersion: null` = first save, lands only if cloud is empty.
-  - `expectedVersion: n` = atomic compare-and-swap on revision `n`.
-  - Mismatch → `409 version_conflict`, **nothing overwritten**; client
-    reloads latest state and tells the user calmly to retry.
-- No `DATABASE_URL` (or aliases) → `503 database_not_configured`;
-  client uses localStorage and labels the portal “This device (demo)”.
-- State is shape-validated server-side (known list fields must be
-  arrays, 4 MB cap under Vercel's body limit).
-
-## Client structure (`js/app.js`)
-
-1. Helpers (escaping, dates, money, SHA-256, grade/GPA)
-2. `seedState()` — realistic demo school (users/students/teachers/
-   classes/subjects/attendance/results/invoices/notices/gallery/…)
-3. State + sync (`loadState`, debounced `persist`, audit trail)
-4. Public views (home/about/academics/notices/gallery/admission/contact)
-5. Portal shell + Student / Teacher / Guardian / Admin tabs
-6. `App` actions (auth, admission, attendance, marks, payment, CMS…)
-7. Shell: router, nav/dock/footer/ticker, theme, Ctrl+K palette,
-   rule-based chatbot, boot with skeleton
-
-Cross-role consistency is by construction: one shared state object, so
-teacher attendance appears in student/guardian views, admin notices
-appear on the public board, admissions land in the admin list, and fee
-payments flip invoices to Paid with a printable QR receipt.
-
-## Security notes (demo)
-
-- Passwords stored as SHA-256 hashes; demo credentials are public by
-  design for client testing and must be removed before real data.
-- Role checks are client-side; `/api/state` serves the whole document.
-  Production requires server-side auth + per-role authorization and
-  relational tables (blueprint §4) so browsers never receive other
-  students' records.
-- No secrets in this repo; the only env var is `DATABASE_URL`
-  (injected by Vercel/Neon, never committed).
+## Deployment
+Vercel + Neon. `npm run vercel-build` = prisma generate → migrate deploy
+(only with DATABASE_URL) → next build. Env: DATABASE_URL (Neon Storage),
+AUTH_SECRET (required for real data), NEXT_PUBLIC_SITE_URL (optional).

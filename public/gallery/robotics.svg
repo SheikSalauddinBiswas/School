@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="560" viewBox="0 0 800 560">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#0ea5e9"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs>
+<rect width="800" height="560" fill="url(#g)"/>
+<circle cx="660" cy="110" r="150" fill="#ffffff" opacity="0.14"/>
+<circle cx="120" cy="470" r="190" fill="#ffffff" opacity="0.10"/>
+<circle cx="400" cy="250" r="105" fill="#ffffff" opacity="0.16"/>
+<text x="400" y="300" font-size="110" text-anchor="middle" fill="#ffffff">⬢</text>
+<text x="400" y="470" font-size="40" font-weight="700" text-anchor="middle" fill="#ffffff" font-family="sans-serif">রোবোটিক্স</text>
+<text x="400" y="515" font-size="22" text-anchor="middle" fill="#ffffff" opacity="0.85" font-family="sans-serif">CampusMark School &amp; College</text>
+</svg>

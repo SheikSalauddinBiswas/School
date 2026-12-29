@@ -1,52 +1,31 @@
-# UI/UX Summary — CampusMark
+# UI/UX — CampusMark Digital Campus
 
-Condensed companion to the full **16-page UI/UX design file (PDF)**
-delivered with the project (`school-project-ui-ux-design.pdf`): cover,
-brand identity, colour/typography specimens, component library,
-sitemap, five user flows, screen-by-screen specs with phone-frame
-mocks, motion/responsive/accessibility guidelines, design tokens,
-developer handoff notes and QA checklist.
+Full 16-page client UI/UX design file (PDF) was delivered separately;
+this note records how the build implements it.
 
-## Identity — Neo-Glass & Cyber-Academic
+## Identity
+- Neo-Glass & Cyber-Academic: Deep Slate #0B1120, Frosted Pearl #F8FAFC,
+  Electric Cyan #0EA5E9, Royal Indigo #6366F1, Emerald Glow #10B981.
+- Typography: Hind Siliguri (Bangla) + Space Grotesk / Plus Jakarta Sans.
+- Dual theme: Light default, Deep Midnight dark, persisted, no flash
+  (inline theme-init script), smooth transition, reduced-motion respected.
+- Glass cards (backdrop blur), aurora + grid backdrop, gradient accents.
 
-| Token | Value | Use |
-|---|---|---|
-| Deep Slate | `#0B1120` | Dark background, ticker, footer, ID card |
-| Soft Off-white | `#F8FAFC` | Light background (default theme) |
-| Electric Cyan | `#0EA5E9` | Primary accent, links, focus |
-| Royal Indigo | `#6366F1` | Gradient mid, charts |
-| Emerald Glow | `#10B981` | Success, paid/present, gradient end |
-| Rose / Amber | `#F43F5E` / `#F59E0B` | Due/absent, late/pending |
+## Signature elements
+Live announcement ticker · interactive hero with holographic cards and
+parallax tilt · bento stats + event countdown · Ctrl+K command palette
+backed by /api/search · scroll timeline · desktop glass navbar + mobile
+bottom dock with active-route state · AI campus assistant (rule-based
+from real settings/notices via /api/chat) · magnetic buttons ·
+3D flip student ID card with QR-style back · SVG charts (attendance
+donut, GPA/fees bars) · skeleton loading, calm Bangla empty/error states.
 
-- **Themes:** Frosted Pearl (light, default) and Deep Midnight Glass
-  (dark), one-tap toggle, choice remembered.
-- **Type:** Hind Siliguri for Bangla, Space Grotesk / Plus Jakarta Sans
-  for English numerals and headings.
-- **Surfaces:** glass cards (`backdrop-blur`), thin neon-tinted borders,
-  aurora glows + subtle grid backdrop, radius 20px cards / pill buttons.
-- **Signature elements:** live ticker, holographic hero cards with
-  parallax, bento stats, Ctrl+K command palette, mobile floating dock,
-  AI assistant chatbot, magnetic buttons, skeleton loading,
-  3D flip student ID card, scroll-telling timeline.
-
-## UX principles applied
-
-- Mobile-first; bottom dock within thumb reach; no clipped labels at
-  phone width; 16px inputs (no iOS zoom).
-- Every flow completable end-to-end in the demo (admission → admin
-  approval → student login; attendance → guardian notification;
-  marks → GPA; fee → QR receipt; notice → public board).
-- Calm feedback: toasts in Bangla, honest “simulated payment” notes,
-  empty/loading/error states designed, double-submit prevented on
-  payment/admission.
-- Status language is consistent everywhere: Paid/Due, Present/Late/
-  Absent, Pending/Shortlisted/Approved/Rejected badges.
-- Accessibility: visible focus, aria labels on icon controls,
-  `prefers-reduced-motion` respected, contrast-checked badge colours
-  in both themes.
-
-## Sample-name note
-
-The UI/UX PDF and this standalone copy use the sample institution name
-**CampusMark** until the client's own name/logo are set (Admin → CMS).
-Credit: **Design & Developed by Dhara Dev**.
+## Rules honoured
+- Mobile-first; 44px+ touch targets; no clipped labels at 360px;
+  long Bangla labels wrap, never truncate identifiers or money.
+- `[hidden]{display:none!important}` regression guard (the previous
+  build's stuck-overlay bug) plus no full-screen boot overlay at all.
+- Print styles for marksheet, fee receipt, admit card and notice.
+- Accessibility: labels on inputs, focus-visible rings, aria on dialogs/
+  palette/chatbot/dock, contrast-checked badges in both themes.
+- PWA: manifest, theme colour, standalone display, safe-area dock.
