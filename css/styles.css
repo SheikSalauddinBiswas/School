@@ -2,6 +2,7 @@
    Deep Slate #0B1120 · Off-white #F8FAFC · Cyan #0EA5E9 ·
    Indigo #6366F1 · Emerald #10B981 · Hind Siliguri + Space Grotesk */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 :root{
   --cyan:#0EA5E9;--indigo:#6366F1;--emerald:#10B981;--rose:#F43F5E;--amber:#F59E0B;
   --radius:20px;--radius-sm:14px;
