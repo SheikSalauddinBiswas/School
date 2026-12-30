@@ -8,6 +8,7 @@ import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
 import { NoProfile, NoticeList, NotificationList, RoutineTable, SectionCard, gpaText, requireRole, subjectsForLevel, yearText } from "../_shared";
+import { loc, locField } from "@/lib/content-i18n";
 
 export default async function StudentDashboardPage() {
   const session = await getSession();
@@ -31,9 +32,9 @@ export default async function StudentDashboardPage() {
   return (
     <div>
       <PageHead
-        title={t("আসসালামু আলাইকুম, {name}", { name: session.name })}
+        title={t("আসসালামু আলাইকুম, {name}", { name: loc(locale, session.name, session.nameEn) })}
         sub={t("{class} · রোল {roll} · {code}", {
-          class: classLabel(bundle.classes, student.classId),
+          class: classLabel(bundle.classes, student.classId, locale),
           roll: num(student.rollNo, locale), code: student.studentCode,
         })}
       />
@@ -72,7 +73,7 @@ export default async function StudentDashboardPage() {
           hint={t("{n} দিনের রেকর্ড", { n: num(bundle.attendance.length, locale) })} />
         <StatCard label={t("সর্বশেষ GPA")}
           value={latestGpa ? gpaText(latestGpa.gpa, locale) : "—"}
-          hint={latestGpa ? latestGpa.exam.name : t("এখনো রেজাল্ট প্রকাশিত হয়নি")} />
+          hint={latestGpa ? locField(locale, latestGpa.exam, "name") : t("এখনো রেজাল্ট প্রকাশিত হয়নি")} />
         <StatCard label={t("বকেয়া ফি")} value={taka(bundle.dueTotal, locale)}
           hint={bundle.due.length
             ? t("{n}টি ইনভয়েস বাকি", { n: num(bundle.due.length, locale) })

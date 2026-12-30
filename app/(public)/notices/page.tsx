@@ -4,10 +4,10 @@ import { Badge, EmptyState, PageHead } from "@/components/ui";
 import { bnDate, num } from "@/lib/format";
 import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
-import { getStore } from "@/lib/store";
+import { locField } from "@/lib/content-i18n";
+import { listCachedNotices } from "@/lib/public-data";
 import type { NoticeCategory } from "@/lib/types";
 
-export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = translator(await getLocale());
@@ -47,8 +47,7 @@ export default async function NoticesPage({
     ? (params.category as NoticeCategory | "ALL")
     : "ALL";
 
-  const store = await getStore();
-  const notices = await store.listNotices();
+  const notices = await listCachedNotices();
 
   const shown = [...notices]
     .sort((a, b) => {
@@ -59,7 +58,7 @@ export default async function NoticesPage({
     .filter(
       (notice) =>
         !query ||
-        `${notice.title} ${notice.body}`.toLowerCase().includes(query.toLowerCase()),
+        `${notice.title} ${notice.body} ${notice.titleEn} ${notice.bodyEn}`.toLowerCase().includes(query.toLowerCase()),
     );
 
   const categoryHref = (value: string) => {
@@ -156,8 +155,8 @@ export default async function NoticesPage({
                   {notice.fileName ? <Badge tone="green">{t("সংযুক্তি আছে")}</Badge> : null}
                   <span className="muted ml-auto text-sm">{bnDate(notice.publishedAt, locale)}</span>
                 </div>
-                <h2 className="mt-3 text-lg font-bold">{notice.title}</h2>
-                <p className="muted mt-2 line-clamp-3 text-sm leading-relaxed">{notice.body}</p>
+                <h2 className="mt-3 text-lg font-bold">{locField(locale, notice, "title")}</h2>
+                <p className="muted mt-2 line-clamp-3 text-sm leading-relaxed">{locField(locale, notice, "body")}</p>
                 <span className="mt-4 inline-block font-bold" style={{ color: "#4f46e5" }}>
                   {t("বিস্তারিত পড়ুন →")}
                 </span>

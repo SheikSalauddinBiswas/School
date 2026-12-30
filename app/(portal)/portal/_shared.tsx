@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EmptyState, statusBadge } from "@/components/ui";
+import { loc, locField } from "@/lib/content-i18n";
 import { bnDate, num } from "@/lib/format";
 import { tr, translator, type Locale } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
@@ -99,7 +100,7 @@ export async function NoticeList({ notices, limit = 5 }: { notices: Notice[]; li
       {shown.map((n) => (
         <li key={n.id} className="rounded-2xl p-4" style={{ background: "var(--chip)" }}>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold break-words">{n.pinned ? "📌 " : ""}{n.title}</span>
+            <span className="font-bold break-words">{n.pinned ? "📌 " : ""}{locField(locale, n, "title")}</span>
             <span className="badge badge-blue">
               {noticeCategoryLabel[n.category]
                 ? t(noticeCategoryLabel[n.category])
@@ -107,7 +108,7 @@ export async function NoticeList({ notices, limit = 5 }: { notices: Notice[]; li
             </span>
           </div>
           <div className="muted text-sm mt-1">{bnDate(n.publishedAt, locale)}</div>
-          <p className="text-sm mt-1 break-words">{n.body}</p>
+          <p className="text-sm mt-1 break-words">{locField(locale, n, "body")}</p>
           {n.fileName ? (
             <div className="muted text-sm mt-1">{t("সংযুক্তি: {file}", { file: n.fileName })}</div>
           ) : null}
@@ -131,10 +132,10 @@ export async function NotificationList({ items }: { items: AppNotification[] }) 
       {shown.map((n) => (
         <li key={n.id} className="rounded-2xl p-4" style={{ background: "var(--chip)" }}>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold break-words">{n.title}</span>
+            <span className="font-bold break-words">{locField(locale, n, "title")}</span>
             {!n.isRead ? <span className="badge badge-amber">{t("নতুন")}</span> : null}
           </div>
-          <p className="text-sm mt-1 break-words">{n.body}</p>
+          <p className="text-sm mt-1 break-words">{locField(locale, n, "body")}</p>
           <div className="muted text-sm mt-1">{bnDate(n.createdAt, locale)}</div>
         </li>
       ))}
@@ -159,7 +160,7 @@ export async function LeaveList({ items }: { items: LeaveRequest[] }) {
             </span>
             {statusBadge(l.status, locale)}
           </div>
-          <p className="text-sm mt-1 break-words">{l.reason}</p>
+          <p className="text-sm mt-1 break-words">{locField(locale, l, "reason")}</p>
           <div className="muted text-sm mt-1">{t("আবেদন: {date}", { date: bnDate(l.createdAt, locale) })}</div>
         </li>
       ))}
@@ -167,8 +168,10 @@ export async function LeaveList({ items }: { items: LeaveRequest[] }) {
   );
 }
 
-export const subjectName = (subjects: Subject[], id: string) =>
-  subjects.find((s) => s.id === id)?.name ?? "—";
+export const subjectName = (subjects: Subject[], id: string, locale: Locale = "bn") => {
+  const subject = subjects.find((s) => s.id === id);
+  return subject ? loc(locale, subject.name, subject.nameEn) : "—";
+};
 
 /** Subjects taught at a class level (falls back to all when unmapped). */
 export function subjectsForLevel(subjects: Subject[], level: number | undefined): Subject[] {
@@ -210,7 +213,7 @@ export async function RoutineTable({ subjects }: { subjects: Subject[] }) {
             <tr key={s.id}>
               <td>{num(i + 1, locale)}</td>
               <td className="whitespace-nowrap">{timeText(periodTimes[i], locale)}</td>
-              <td>{s.name}</td>
+              <td>{loc(locale, s.name, s.nameEn)}</td>
             </tr>
           ))}
         </tbody>

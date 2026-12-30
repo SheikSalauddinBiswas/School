@@ -7,10 +7,10 @@ import { getSettings } from "@/lib/data";
 import { bnDate } from "@/lib/format";
 import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
-import { getStore } from "@/lib/store";
+import { loc, locField } from "@/lib/content-i18n";
+import { listCachedNotices } from "@/lib/public-data";
 import type { NoticeCategory } from "@/lib/types";
 
-export const dynamic = "force-dynamic";
 
 const CATEGORY_LABEL: Record<NoticeCategory, string> = {
   EXAM: "পরীক্ষা",
@@ -26,17 +26,17 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const t = translator(await getLocale());
-  const store = await getStore();
-  const notice = await store.getNotice(id);
+  const locale = await getLocale();
+  const t = translator(locale);
+  const notice = (await listCachedNotices()).find((n) => n.id === id) ?? null;
   if (!notice) return { title: t("নোটিস পাওয়া যায়নি") };
   return {
-    title: notice.title,
-    description: notice.body.slice(0, 160),
+    title: locField(locale, notice, "title"),
+    description: locField(locale, notice, "body").slice(0, 160),
     openGraph: {
       type: "article",
-      title: notice.title,
-      description: notice.body.slice(0, 160),
+      title: locField(locale, notice, "title"),
+      description: locField(locale, notice, "body").slice(0, 160),
       publishedTime: notice.publishedAt,
     },
   };
@@ -50,12 +50,11 @@ export default async function NoticeDetailPage({
   const { id } = await params;
   const locale = await getLocale();
   const t = translator(locale);
-  const store = await getStore();
-  const [notice, settings, allNotices] = await Promise.all([
-    store.getNotice(id),
+  const [settings, allNotices] = await Promise.all([
     getSettings(),
-    store.listNotices(),
+    listCachedNotices(),
   ]);
+  const notice = allNotices.find((n) => n.id === id) ?? null;
   if (!notice) notFound();
 
   const related = allNotices
@@ -78,7 +77,7 @@ export default async function NoticeDetailPage({
             {settings.schoolName}
           </div>
           <div className="muted mt-1 text-sm font-semibold">
-            {settings.address} · {settings.phone}
+            {settings.address} · {loc(locale, settings.phone)}
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             <Badge tone="blue">{t(CATEGORY_LABEL[notice.category])}</Badge>
@@ -89,9 +88,9 @@ export default async function NoticeDetailPage({
           </div>
         </header>
 
-        <h1 className="mt-6 text-2xl font-bold leading-snug sm:text-3xl">{notice.title}</h1>
+        <h1 className="mt-6 text-2xl font-bold leading-snug sm:text-3xl">{locField(locale, notice, "title")}</h1>
         <div className="mt-4 space-y-4 leading-relaxed">
-          {notice.body.split(/\n+/).map((paragraph, index) => (
+          {locField(locale, notice, "body").split(/\n+/).map((paragraph, index) => (
             <p key={index}>{paragraph}</p>
           ))}
         </div>
@@ -124,7 +123,7 @@ export default async function NoticeDetailPage({
               <li key={item.id}>
                 <Link href={`/notices/${item.id}`} className="card block h-full p-5">
                   <span className="muted text-sm">{bnDate(item.publishedAt, locale)}</span>
-                  <h3 className="mt-2 font-bold">{item.title}</h3>
+                  <h3 className="mt-2 font-bold">{locField(locale, item, "title")}</h3>
                   <span className="mt-3 inline-block font-bold" style={{ color: "#4f46e5" }}>
                     {t("পড়ুন →")}
                   </span>

@@ -3,6 +3,7 @@ import { localeFromRequest } from "@/lib/i18n-server";
 import { audit, fail, handleStoreError, ok, requireUser } from "@/lib/api";
 import { getStore, uid } from "@/lib/store";
 import { noticeSchema, validationMessage } from "@/lib/validation";
+import { invalidatePublic, PUBLIC_TAGS } from "@/lib/cache-invalidate";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,7 @@ export async function POST(req: Request) {
     publishedAt: new Date().toISOString(),
   });
   await audit(auth.user, "CREATE", "Notice", notice.id, notice.title);
+  invalidatePublic(PUBLIC_TAGS.notices);
   return ok({ notice }, 201);
   } catch (e) {
     return handleStoreError(e, req);

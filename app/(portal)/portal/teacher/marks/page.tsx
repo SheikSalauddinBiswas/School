@@ -7,6 +7,7 @@ import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
 import { NoProfile, SectionCard, yearText } from "../../_shared";
+import { locField, locName } from "@/lib/content-i18n";
 
 export default async function TeacherMarksPage() {
   const session = await getSession();
@@ -46,7 +47,8 @@ export default async function TeacherMarksPage() {
 
   const nameOf = new Map<string, string>();
   await Promise.all(students.map(async (s) => {
-    nameOf.set(s.id, (await store.findUserById(s.userId))?.name ?? s.studentCode);
+    const u = await store.findUserById(s.userId);
+    nameOf.set(s.id, u ? locName(locale, u) : s.studentCode);
   }));
 
   const studentsByClass: Record<string, { id: string; name: string; rollNo: number; studentCode: string }[]> = {};
@@ -68,9 +70,9 @@ export default async function TeacherMarksPage() {
       />
       <SectionCard title={t("নম্বর এন্ট্রি")}>
         <MarksForm
-          exams={exams.map((e) => ({ id: e.id, label: `${e.name} (${yearText(e.year, locale)})` }))}
-          subjects={ownSubjects.map((s) => ({ id: s.id, label: `${s.name} (${s.code})` }))}
-          classes={ownClasses.map((c) => ({ id: c.id, label: classLabel(classes, c.id) }))}
+          exams={exams.map((e) => ({ id: e.id, label: `${locField(locale, e, "name")} (${yearText(e.year, locale)})` }))}
+          subjects={ownSubjects.map((s) => ({ id: s.id, label: `${locField(locale, s, "name")} (${s.code})` }))}
+          classes={ownClasses.map((c) => ({ id: c.id, label: classLabel(classes, c.id, locale) }))}
           studentsByClass={studentsByClass}
         />
       </SectionCard>

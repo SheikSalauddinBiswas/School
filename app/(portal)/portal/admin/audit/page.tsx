@@ -9,6 +9,7 @@ import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
 import { SectionCard, dateTimeText, roleLabel } from "../../_shared";
+import { loc, locField, locName } from "@/lib/content-i18n";
 const auditActionLabel: Record<string, string> = {
   CREATE: "তৈরি", UPDATE: "হালনাগাদ", DELETE: "মুছে ফেলা", UPSERT: "সংরক্ষণ",
   APPROVE: "অনুমোদন", APPROVED: "অনুমোদিত", REJECTED: "প্রত্যাখ্যাত",
@@ -56,12 +57,13 @@ export default async function AdminAuditPage() {
 
   const leaveName = new Map<string, string>();
   await Promise.all(leave.map(async (l) => {
-    leaveName.set(l.id, (await store.findUserById(l.userId))?.name ?? "—");
+    const lu = await store.findUserById(l.userId);
+    leaveName.set(l.id, lu ? locName(locale, lu) : "—");
   }));
   const studentName = new Map<string, string>();
   await Promise.all(students.map(async (s) => {
     const u = await store.findUserById(s.userId);
-    studentName.set(s.id, `${u?.name ?? s.studentCode} (${s.studentCode})`);
+    studentName.set(s.id, `${u ? locName(locale, u) : s.studentCode} (${s.studentCode})`);
   }));
 
   const sortedAudit = [...audit]
@@ -118,7 +120,7 @@ export default async function AdminAuditPage() {
                   <p className="text-sm mt-1">
                     {bnDate(l.fromDate, locale)} — {bnDate(l.toDate, locale)}
                   </p>
-                  <p className="text-sm mt-1 break-words">{l.reason}</p>
+                  <p className="text-sm mt-1 break-words">{locField(locale, l, "reason")}</p>
                   {l.status === "PENDING" ? (
                     <div className="mt-3">
                       <ApprovalDecision kind="leave" id={l.id} />
@@ -169,14 +171,14 @@ export default async function AdminAuditPage() {
               {sortedMessages.map((m) => (
                 <li key={m.id} className="rounded-2xl p-4" style={{ background: "var(--chip)" }}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold break-words">{m.subject}</span>
+                    <span className="font-bold break-words">{locField(locale, m, "subject")}</span>
                     <MessageReadButton id={m.id} isRead={m.isRead} />
                   </div>
                   <div className="muted text-sm mt-1 break-all">
-                    {m.name} · {m.email}{m.phone ? ` · ${m.phone}` : ""}
+                    {locField(locale, m, "name")} · {m.email}{m.phone ? ` · ${loc(locale, m.phone)}` : ""}
                     {" · "}{bnDate(m.createdAt, locale)}
                   </div>
-                  <p className="text-sm mt-2 break-words whitespace-pre-wrap">{m.body}</p>
+                  <p className="text-sm mt-2 break-words whitespace-pre-wrap">{locField(locale, m, "body")}</p>
                 </li>
               ))}
             </ul>
@@ -205,10 +207,10 @@ export default async function AdminAuditPage() {
                       <td className="whitespace-nowrap">
                         {dateTimeText(a.createdAt, locale)}
                       </td>
-                      <td className="font-semibold">{a.actorName}</td>
+                      <td className="font-semibold">{locField(locale, a, "actorName")}</td>
                       <td><span className="badge badge-blue">{t(auditActionLabel[a.action] ?? a.action)}</span></td>
                       <td>{t(auditEntityLabel[a.entity] ?? a.entity)}</td>
-                      <td className="break-words">{a.detail || "—"}</td>
+                      <td className="break-words">{locField(locale, a, "detail") || "—"}</td>
                     </tr>
                   ))}
                 </tbody>

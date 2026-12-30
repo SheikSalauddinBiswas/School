@@ -123,7 +123,7 @@ export interface Store {
   listSubmissions(): Promise<Submission[]>;
   /** Resubmission clears previous feedback/grade. */
   upsertSubmission(s: Submission): Promise<Submission>;
-  updateSubmissionFeedback(id: string, feedback: string, grade: string): Promise<void>;
+  updateSubmissionFeedback(id: string, feedback: string, grade: string, feedbackEn?: string): Promise<void>;
 
   listLibraryLoans(studentId: string): Promise<LibraryLoan[]>;
   createLeave(l: LeaveRequest): Promise<LeaveRequest>;

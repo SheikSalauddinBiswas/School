@@ -171,14 +171,18 @@ export const feePaySchema = z.object({
 
 export const noticeSchema = z.object({
   title: text(3, 200),
+  titleEn: z.string().trim().max(200).default(""),
   body: text(5, 5000),
+  bodyEn: z.string().trim().max(5000).default(""),
   category: z.enum(["EXAM", "HOLIDAY", "ADMISSION", "EVENT", "GENERAL"]),
   pinned: z.boolean().default(false),
 });
 
 export const gallerySchema = z.object({
   title: text(2, 150),
+  titleEn: z.string().trim().max(150).default(""),
   album: text(2, 80),
+  albumEn: z.string().trim().max(80).default(""),
   // Only a same-site path or an https URL — no javascript:/data:/http:.
   imageUrl: text(1, 500).refine(
     (u) => (u.startsWith("/") && !u.startsWith("//")) || u.startsWith("https://"),
@@ -188,14 +192,19 @@ export const gallerySchema = z.object({
 
 export const eventSchema = z.object({
   title: text(2, 150),
+  titleEn: z.string().trim().max(150).default(""),
   description: text(2, 1000),
+  descriptionEn: z.string().trim().max(1000).default(""),
   startsAt: dateValue,
   location: text(2, 150),
+  locationEn: z.string().trim().max(150).default(""),
 });
 
 export const assignmentSchema = z.object({
   title: text(3, 200),
+  titleEn: z.string().trim().max(200).default(""),
   description: text(3, 3000),
+  descriptionEn: z.string().trim().max(3000).default(""),
   classId: text(1, 80),
   subjectId: text(1, 80),
   dueAt: dateValue,
@@ -212,6 +221,7 @@ export const submissionSchema = z.object({
 export const feedbackSchema = z.object({
   submissionId: text(1, 80),
   feedback: text(1, 1000),
+  feedbackEn: text(0, 1000).optional().default(""),
   grade: text(1, 10),
 });
 
@@ -273,10 +283,12 @@ export const invoiceGenerateSchema = z.object({
 
 export const studentCreateSchema = z.object({
   name: text(2, 100),
+  nameEn: z.string().trim().max(100).default(""),
   email: z.email().max(120),
   classId: text(1, 80),
   rollNo: z.number().int().min(1).max(500),
   guardianName: text(2, 100),
+  guardianNameEn: z.string().trim().max(100).default(""),
   guardianPhone: bdPhone,
   guardianEmail: z.email().max(120).optional(),
   bloodGroup: z.string().trim().max(10).optional().nullable(),
@@ -284,9 +296,12 @@ export const studentCreateSchema = z.object({
 
 export const teacherCreateSchema = z.object({
   name: text(2, 100),
+  nameEn: z.string().trim().max(100).default(""),
   email: z.email().max(120),
   designation: text(2, 100),
+  designationEn: z.string().trim().max(100).default(""),
   department: text(2, 100),
+  departmentEn: z.string().trim().max(100).default(""),
   subjectIds: z.array(text(1, 80)).max(50).optional(),
   classIds: z.array(text(1, 80)).max(50).optional(),
 });
@@ -301,6 +316,7 @@ export const academicsSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("class"),
     name: text(2, 80),
+    nameEn: z.string().trim().max(80).default(""),
     section: text(1, 20),
     level: z.number().int().min(1).max(12),
     room: z.string().trim().max(40).optional().nullable(),
@@ -309,13 +325,16 @@ export const academicsSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("subject"),
     name: text(2, 100),
+    nameEn: z.string().trim().max(100).default(""),
     code: text(1, 30),
     classLevel: z.number().int().min(1).max(12),
   }),
   z.object({
     kind: z.literal("exam"),
     name: text(2, 100),
+    nameEn: z.string().trim().max(100).default(""),
     term: text(1, 60),
+    termEn: z.string().trim().max(60).default(""),
     year: z.number().int().min(2020).max(2100),
   }),
 ]);

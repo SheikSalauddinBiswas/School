@@ -5,9 +5,9 @@ import { getSettings } from "@/lib/data";
 import { initials, num } from "@/lib/format";
 import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
-import { getStore } from "@/lib/store";
+import { loc } from "@/lib/content-i18n";
+import { listCachedTeacherCards } from "@/lib/public-data";
 
-export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = translator(await getLocale());
@@ -53,14 +53,10 @@ const FACILITIES = [
 export default async function AboutPage() {
   const locale = await getLocale();
   const t = translator(locale);
-  const store = await getStore();
-  const [settings, teachers] = await Promise.all([getSettings(), store.listTeachers()]);
-  const teacherUsers = await Promise.all(
-    teachers.slice(0, 6).map(async (teacher) => ({
-      teacher,
-      user: await store.findUserById(teacher.userId),
-    })),
-  );
+  const [settings, teacherCards] = await Promise.all([
+    getSettings(), listCachedTeacherCards(),
+  ]);
+  const teacherUsers = teacherCards.slice(0, 6);
 
   return (
     <div className="space-y-12">
@@ -160,7 +156,7 @@ export default async function AboutPage() {
 
         {teacherUsers.length > 0 ? (
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {teacherUsers.map(({ teacher, user }) => (
+            {teacherUsers.map((teacher) => (
               <li key={teacher.id} className="card p-5">
                 <div className="flex items-center gap-4">
                   <span
@@ -168,12 +164,12 @@ export default async function AboutPage() {
                     className="grid shrink-0 place-items-center rounded-3xl text-lg font-bold text-white"
                     style={{ width: 56, height: 56, background: "var(--grad)" }}
                   >
-                    {initials(user?.name ?? t("শিক্ষক"))}
+                    {initials(loc(locale, teacher.name, teacher.nameEn) || t("শিক্ষক"))}
                   </span>
                   <div className="min-w-0">
-                    <h3 className="truncate font-bold">{user?.name ?? t("শিক্ষক")}</h3>
+                    <h3 className="truncate font-bold">{loc(locale, teacher.name, teacher.nameEn) || t("শিক্ষক")}</h3>
                     <p className="muted text-sm font-semibold">
-                      {teacher.designation} · {teacher.department} {t("বিভাগ")}
+                      {loc(locale, teacher.designation, teacher.designationEn)} · {loc(locale, teacher.department, teacher.departmentEn)} {t("বিভাগ")}
                     </p>
                   </div>
                 </div>

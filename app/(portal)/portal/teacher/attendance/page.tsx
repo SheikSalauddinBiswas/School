@@ -7,11 +7,13 @@ import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
 import { NoProfile, SectionCard } from "../../_shared";
+import { locName } from "@/lib/content-i18n";
 
 export default async function TeacherAttendancePage() {
   const session = await getSession();
   if (!session) redirect("/login?next=/portal/teacher/attendance");
-  const t = translator(await getLocale());
+  const locale = await getLocale();
+  const t = translator(locale);
   const store = await getStore();
   const teacher = await store.getTeacherByUserId(session.id);
   if (!teacher) return <NoProfile what="শিক্ষক" />;
@@ -38,7 +40,8 @@ export default async function TeacherAttendancePage() {
 
   const nameOf = new Map<string, string>();
   await Promise.all(students.map(async (s) => {
-    nameOf.set(s.id, (await store.findUserById(s.userId))?.name ?? s.studentCode);
+    const u = await store.findUserById(s.userId);
+    nameOf.set(s.id, u ? locName(locale, u) : s.studentCode);
   }));
 
   const studentsByClass: Record<string, { id: string; name: string; rollNo: number; studentCode: string }[]> = {};
@@ -63,7 +66,7 @@ export default async function TeacherAttendancePage() {
       />
       <SectionCard title={t("দৈনিক উপস্থিতি")}>
         <AttendanceForm
-          classes={ownClasses.map((c) => ({ id: c.id, label: classLabel(classes, c.id) }))}
+          classes={ownClasses.map((c) => ({ id: c.id, label: classLabel(classes, c.id, locale) }))}
           studentsByClass={studentsByClass}
           initialClassId={ownClasses[0].id}
           initialDate={today}

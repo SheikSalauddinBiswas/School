@@ -11,7 +11,8 @@ import { LeaveList, NoProfile, RoutineTable, SectionCard, subjectName } from "..
 export default async function TeacherLeavePage() {
   const session = await getSession();
   if (!session) redirect("/login?next=/portal/teacher/leave");
-  const t = translator(await getLocale());
+  const locale = await getLocale();
+  const t = translator(locale);
   const store = await getStore();
   const teacher = await store.getTeacherByUserId(session.id);
   if (!teacher) return <NoProfile what="শিক্ষক" />;
@@ -56,11 +57,11 @@ export default async function TeacherLeavePage() {
                   <tbody>
                     {ownClasses.map((c) => (
                       <tr key={c.id}>
-                        <td className="font-semibold">{classLabel(classes, c.id)}</td>
+                        <td className="font-semibold">{classLabel(classes, c.id, locale)}</td>
                         <td>{c.room ?? "—"}</td>
                         <td>
                           {ownSubjects.length
-                            ? ownSubjects.map((s) => subjectName(subjects, s.id)).join(", ")
+                            ? ownSubjects.map((s) => subjectName(subjects, s.id, locale)).join(", ")
                             : t("বরাদ্দ নেই")}
                         </td>
                         <td>

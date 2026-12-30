@@ -8,6 +8,7 @@ import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
 import { NoProfile, NoticeList, SectionCard, requireRole, subjectName } from "../_shared";
+import { loc, locField } from "@/lib/content-i18n";
 
 export default async function TeacherDashboardPage() {
   const session = await getSession();
@@ -52,19 +53,19 @@ export default async function TeacherDashboardPage() {
   return (
     <div>
       <PageHead
-        title={t("আসসালামু আলাইকুম, {name}", { name: session.name })}
+        title={t("আসসালামু আলাইকুম, {name}", { name: loc(locale, session.name, session.nameEn) })}
         sub={t("{designation} · {department} · {id} · আজ {date}", {
-          designation: teacher.designation, department: teacher.department,
+          designation: locField(locale, teacher, "designation"), department: locField(locale, teacher, "department"),
           id: teacher.employeeId, date: bnDate(today, locale),
         })}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
         <StatCard label={t("আমার শ্রেণি")} value={num(ownClasses.length, locale)}
-          hint={ownClasses.map((c) => classLabel(classes, c.id)).join(", ")
+          hint={ownClasses.map((c) => classLabel(classes, c.id, locale)).join(", ")
             || t("কোনো শ্রেণি বরাদ্দ নেই")} />
         <StatCard label={t("আমার বিষয়")} value={num(teacher.subjectIds.length, locale)}
-          hint={teacher.subjectIds.map((id) => subjectName(subjects, id)).join(", ")
+          hint={teacher.subjectIds.map((id) => subjectName(subjects, id, locale)).join(", ")
             || t("কোনো বিষয় বরাদ্দ নেই")} />
         <StatCard label={t("ফিডব্যাক বাকি জমা")} value={num(pendingSubmissions, locale)}
           hint={pendingSubmissions
@@ -87,7 +88,7 @@ export default async function TeacherDashboardPage() {
                 <li key={classRoom.id} className="rounded-2xl p-4"
                   style={{ background: "var(--chip)" }}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold">{classLabel(classes, classRoom.id)}</span>
+                    <span className="font-bold">{classLabel(classes, classRoom.id, locale)}</span>
                     {marked === 0 ? (
                       <span className="badge badge-amber">{t("এখনো নেওয়া হয়নি")}</span>
                     ) : (

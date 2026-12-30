@@ -7,6 +7,7 @@ import {
 import { getGateway } from "@/lib/payments";
 import { getStore, isDemoMode, uid } from "@/lib/store";
 import { admissionSchema, dhakaTodayISO, validationMessage } from "@/lib/validation";
+import { seededEn } from "@/lib/content-i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -83,6 +84,10 @@ export async function POST(req: Request) {
       email,
       dateOfBirth: fields.dateOfBirth ?? null,
       previousSchool: fields.previousSchool ?? null,
+      applicantNameEn: seededEn(fields.applicantName) ?? (/^[\x00-\x7F]+$/.test(fields.applicantName) ? fields.applicantName : ""),
+      classAppliedEn: cls.nameEn ?? "",
+      guardianNameEn: seededEn(fields.guardianName) ?? (/^[\x00-\x7F]+$/.test(fields.guardianName) ? fields.guardianName : ""),
+      previousSchoolEn: fields.previousSchool ? (seededEn(fields.previousSchool) ?? (/^[\x00-\x7F]+$/.test(fields.previousSchool) ? fields.previousSchool : "")) : "",
       previousResult: fields.previousResult ?? null,
       photoName: fields.photoName ?? null,
       status: "PENDING" as const,

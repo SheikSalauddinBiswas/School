@@ -8,6 +8,7 @@ import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
 import { SectionCard, sortNotices } from "../../_shared";
+import { loc, locField } from "@/lib/content-i18n";
 
 export default async function AdminCmsPage() {
   const session = await getSession();
@@ -50,12 +51,12 @@ export default async function AdminCmsPage() {
           academics={{
             classes: [...classes]
               .sort((a, b) => a.level - b.level)
-              .map((c) => ({ id: c.id, label: classLabel(classes, c.id) })),
+              .map((c) => ({ id: c.id, label: classLabel(classes, c.id, locale) })),
             subjects: subjects.map((sub) => ({
-              id: sub.id, label: `${sub.name} (${sub.code})`,
+              id: sub.id, label: `${locField(locale, sub, "name")} (${sub.code})`,
             })),
             exams: exams.map((x) => ({
-              id: x.id, label: `${x.name} — ${x.term} ${x.year}`,
+              id: x.id, label: `${locField(locale, x, "name")} — ${locField(locale, x, "term")} ${loc(locale, String(x.year))}`,
             })),
           }}
         />

@@ -36,4 +36,5 @@ export const dict: Record<string, string> = {
   "আসসালামু আলাইকুম! আমি {school} ক্যাম্পাস অ্যাসিস্ট্যান্ট। ভর্তি, ফি, রুটিন বা নোটিস নিয়ে জিজ্ঞেস করুন।":
     "Assalamu Alaikum! I am the {school} campus assistant. Ask me about admission, fees, routine or notices.",
   "লগআউট": "Log out",
+  "পেজ লোড হচ্ছে": "Loading page",
 };

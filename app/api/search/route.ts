@@ -2,7 +2,8 @@ import { translator } from "@/lib/i18n";
 import { localeFromRequest } from "@/lib/i18n-server";
 import { ok, rateLimit, fail } from "@/lib/api";
 import { getSession } from "@/lib/auth";
-import { getStore } from "@/lib/store";
+import { loc, locField } from "@/lib/content-i18n";
+import { listCachedNotices, listCachedTeacherCards } from "@/lib/public-data";
 
 export const dynamic = "force-dynamic";
 
@@ -25,36 +26,29 @@ const pages = [
 ];
 
 export async function GET(req: Request) {
-  const t = translator(localeFromRequest(req));
+  const locale = localeFromRequest(req);
+  const t = translator(locale);
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
   if (!rateLimit(`search:${ip}`, 120, 60 * 1000)) {
     return fail(429, "rate_limited", t("কিছুক্ষণ পরে আবার চেষ্টা করুন।"));
   }
   const q = (new URL(req.url).searchParams.get("q") ?? "").trim().toLowerCase();
-  const store = await getStore();
-  const [notices, teachers, users] = await Promise.all([
-    store.listNotices(), store.listTeachers(), Promise.resolve(null),
+  const [notices, teachers] = await Promise.all([
+    listCachedNotices(), listCachedTeacherCards(),
   ]);
-  void users;
-  const teacherNames = await Promise.all(
-    teachers.map(async (teacher) =>
-      (await store.findUserById(teacher.userId))?.name ?? ""),
-  );
   const items = [
     ...pages.map((p) => ({
       title: t(p.title), href: p.href, kind: t(p.kind),
       haystack: `${p.title} ${p.kind} ${t(p.title)} ${t(p.kind)}`.toLowerCase(),
     })),
-    // Notice titles / teacher names are stored content: shown as-is,
-    // only the kind label is translated.
     ...notices.map((n) => ({
-      title: n.title, href: `/notices/${n.id}`, kind: t("নোটিস"),
-      haystack: `${n.title} নোটিস ${t("নোটিস")}`.toLowerCase(),
+      title: locField(locale, n, "title"), href: `/notices/${n.id}`, kind: t("নোটিস"),
+      haystack: `${n.title} ${n.titleEn} নোটিস ${t("নোটিস")}`.toLowerCase(),
     })),
-    ...teachers.map((teacher, i) => ({
-      title: `${teacherNames[i]} — ${teacher.department}`,
+    ...teachers.map((teacher) => ({
+      title: `${loc(locale, teacher.name, teacher.nameEn)} — ${loc(locale, teacher.department, teacher.departmentEn)}`,
       href: "/academics/teachers", kind: t("শিক্ষক"),
-      haystack: `${teacherNames[i]} ${teacher.department} শিক্ষক ${t("শিক্ষক")}`.toLowerCase(),
+      haystack: `${teacher.name} ${teacher.nameEn} ${teacher.department} ${teacher.departmentEn} শিক্ষক ${t("শিক্ষক")}`.toLowerCase(),
     })),
   ];
   const session = await getSession();

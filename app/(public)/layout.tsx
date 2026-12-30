@@ -1,6 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Chatbot, CommandPalette, Dock, NavLinks, ThemeToggle } from "@/components/chrome";
+import { Dock, NavLinks, ThemeToggle } from "@/components/chrome";
+import { LazyChatbot, LazyCommandPalette } from "@/components/lazy-chrome";
+import { loc } from "@/lib/content-i18n";
+import { num } from "@/lib/format";
 import { LanguageToggle } from "@/components/locale";
 import { monogram } from "@/components/ui";
 import { getSession, roleHome } from "@/lib/auth";
@@ -10,7 +13,6 @@ import { localizeDigits } from "@/lib/settings-i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { storeMode } from "@/lib/store";
 
-export const dynamic = "force-dynamic";
 
 const footerLinks = [
   { href: "/", label: "হোম" },
@@ -72,7 +74,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-1 min-[480px]:gap-2 min-[1025px]:ml-0">
-            <CommandPalette />
+            <LazyCommandPalette />
             <LanguageToggle />
             <ThemeToggle />
             {session ? (
@@ -129,7 +131,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
                 <p>
                   {t("ফোন:")}{" "}
                   <a className="font-semibold text-white" href={`tel:${localizeDigits(settings.phone, "en").replace(/[^+\d]/g, "")}`}>
-                    {settings.phone}
+                    {loc(locale, settings.phone)}
                   </a>
                 </p>
                 <p>
@@ -146,7 +148,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
               <ul className="mt-4 grid grid-cols-1 gap-2 text-sm font-semibold">
                 {footerLinks.slice(0, 5).map((link) => (
                   <li key={link.href}>
-                    <Link href={link.href} className="text-slate-200 hover:text-white">
+                    <Link href={link.href} prefetch={true} className="text-slate-200 hover:text-white">
                       {t(link.label)}
                     </Link>
                   </li>
@@ -159,7 +161,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
               <ul className="mt-4 grid grid-cols-1 gap-2 text-sm font-semibold">
                 {footerLinks.slice(5).map((link) => (
                   <li key={link.href}>
-                    <Link href={link.href} className="text-slate-200 hover:text-white">
+                    <Link href={link.href} prefetch={true} className="text-slate-200 hover:text-white">
                       {t(link.label)}
                     </Link>
                   </li>
@@ -171,7 +173,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
           <div className="mt-10 flex flex-col gap-2 border-t border-white/10 pt-5 text-sm text-slate-400 sm:flex-row sm:items-center sm:justify-between">
             <p>
               {t("© {year} {school}। সর্বস্বত্ব সংরক্ষিত।", {
-                year: new Date().getFullYear(),
+                year: num(new Date().getFullYear(), locale),
                 school: settings.schoolName,
               })}
             </p>
@@ -189,7 +191,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
       </footer>
 
       <Dock />
-      <Chatbot schoolName={settings.schoolName} />
+      <LazyChatbot schoolName={settings.schoolName} />
     </>
   );
 }

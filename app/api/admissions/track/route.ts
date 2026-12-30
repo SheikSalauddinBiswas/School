@@ -2,6 +2,7 @@ import { translator } from "@/lib/i18n";
 import { localeFromRequest } from "@/lib/i18n-server";
 import { fail, ok, rateLimit } from "@/lib/api";
 import { getStore } from "@/lib/store";
+import { locField } from "@/lib/content-i18n";
 import { admissionTrackSchema, normalizePhone, validationMessage } from "@/lib/validation";
 
 export async function POST(req: Request) {
@@ -25,8 +26,8 @@ export async function POST(req: Request) {
   return ok({
     admission: {
       trackingId: admission.trackingId,
-      applicantName: admission.applicantName,
-      classApplied: admission.classApplied,
+      applicantName: locField(locale, admission, "applicantName"),
+      classApplied: locField(locale, admission, "classApplied"),
       status: admission.status,
       paymentStatus: admission.paymentStatus,
       createdAt: admission.createdAt,

@@ -5,6 +5,7 @@ import { audit, fail, handleStoreError, ok, requireUser } from "@/lib/api";
 import { gradeFor } from "@/lib/grades";
 import { getStore, uid } from "@/lib/store";
 import { marksSchema, validationMessage } from "@/lib/validation";
+import { invalidatePublic, PUBLIC_TAGS } from "@/lib/cache-invalidate";
 
 export const dynamic = "force-dynamic";
 
@@ -113,6 +114,7 @@ export async function POST(req: Request) {
     await audit(auth.user, "UPSERT", "Result", examId,
       t("{subjectId}: {count} জনের নম্বর",
         { subjectId, count: num(rows.length, locale) }));
+    invalidatePublic(PUBLIC_TAGS.people);
     return ok({ saved: computed.length, results: computed });
   } catch (e) {
     return handleStoreError(e, req);

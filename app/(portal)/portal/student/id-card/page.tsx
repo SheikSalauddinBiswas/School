@@ -9,6 +9,7 @@ import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
 import { NoProfile, SectionCard } from "../../_shared";
+import { loc, locField, locName } from "@/lib/content-i18n";
 
 export default async function StudentIdCardPage() {
   const session = await getSession();
@@ -24,8 +25,8 @@ export default async function StudentIdCardPage() {
     getSettings(),
     store.findUserById(student.userId),
   ]);
-  const name = user?.name ?? session.name;
-  const cls = classLabel(bundle.classes, student.classId);
+  const name = user ? locName(locale, user) : loc(locale, session.name, session.nameEn);
+  const cls = classLabel(bundle.classes, student.classId, locale);
 
   const summary: [string, string][] = [
     [t("নাম"), name],
@@ -35,10 +36,10 @@ export default async function StudentIdCardPage() {
     [t("রোল"), num(student.rollNo, locale)],
     [t("রক্তের গ্রুপ"), student.bloodGroup ?? "—"],
     [t("জন্মতারিখ"), student.dateOfBirth ? bnDate(student.dateOfBirth, locale) : "—"],
-    [t("অভিভাবক"), student.guardianName],
-    [t("অভিভাবকের মোবাইল"), student.guardianPhone],
+    [t("অভিভাবক"), locField(locale, student, "guardianName")],
+    [t("অভিভাবকের মোবাইল"), loc(locale, student.guardianPhone)],
     [t("ইমেইল"), user?.email ?? session.email],
-    [t("ঠিকানা"), student.address ?? "—"],
+    [t("ঠিকানা"), locField(locale, student, "address") || "—"],
   ];
 
   return (
@@ -56,7 +57,7 @@ export default async function StudentIdCardPage() {
             classLabel={cls}
             roll={student.rollNo}
             blood={student.bloodGroup}
-            guardianPhone={student.guardianPhone}
+            guardianPhone={loc(locale, student.guardianPhone)}
             schoolName={settings.schoolName}
           />
           <p className="muted text-sm text-center mt-3">
@@ -80,7 +81,7 @@ export default async function StudentIdCardPage() {
         <SectionCard title={t("প্রোফাইল হালনাগাদ করুন")}>
           <ProfileForm
             initial={{
-              name,
+              name: user?.name ?? session.name,
               phone: user?.phone ?? "",
               address: student.address ?? "",
             }}

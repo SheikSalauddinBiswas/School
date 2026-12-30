@@ -10,6 +10,7 @@ import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
 import { SectionCard, subjectName } from "../../_shared";
+import { loc, locField, locName } from "@/lib/content-i18n";
 
 export default async function AdminTeachersPage() {
   const session = await getSession();
@@ -27,7 +28,7 @@ export default async function AdminTeachersPage() {
   await Promise.all(teachers.map(async (tch) => {
     const u = await store.findUserById(tch.userId);
     userOf.set(tch.id, {
-      name: u?.name ?? "—", email: u?.email ?? "—", phone: u?.phone ?? null,
+      name: u ? locName(locale, u) : "—", email: u?.email ?? "—", phone: u?.phone ?? null,
     });
   }));
 
@@ -82,22 +83,22 @@ export default async function AdminTeachersPage() {
                         <div className="font-semibold break-words">{userOf.get(tch.id)?.name}</div>
                         <div className="muted text-sm">{tch.employeeId}</div>
                       </td>
-                      <td>{tch.designation}<div className="muted text-sm">{tch.department}</div></td>
+                      <td>{locField(locale, tch, "designation")}<div className="muted text-sm">{locField(locale, tch, "department")}</div></td>
                       <td>
                         {tch.subjectIds.length
-                          ? tch.subjectIds.map((id) => subjectName(subjects, id)).join(", ")
+                          ? tch.subjectIds.map((id) => subjectName(subjects, id, locale)).join(", ")
                           : <span className="badge badge-amber">{t("বরাদ্দ নেই")}</span>}
                       </td>
                       <td>
                         {tch.classIds.length
-                          ? tch.classIds.map((id) => classLabel(classes, id)).join(", ")
+                          ? tch.classIds.map((id) => classLabel(classes, id, locale)).join(", ")
                           : <span className="badge badge-amber">{t("বরাদ্দ নেই")}</span>}
                       </td>
                       <td>{bnDate(tch.joiningDate, locale)}</td>
                       <td>
                         <div className="break-all">{userOf.get(tch.id)?.email}</div>
                         {userOf.get(tch.id)?.phone ? (
-                          <div className="muted text-sm">{userOf.get(tch.id)?.phone}</div>
+                          <div className="muted text-sm">{loc(locale, userOf.get(tch.id)?.phone ?? "")}</div>
                         ) : null}
                       </td>
                       <td>
@@ -138,10 +139,10 @@ export default async function AdminTeachersPage() {
                       teacherId={tch.id}
                       teacherName={userOf.get(tch.id)?.name ?? t("শিক্ষক")}
                       subjects={subjects.map((sub) => ({
-                        id: sub.id, label: `${sub.name} (${sub.code})`,
+                        id: sub.id, label: `${locField(locale, sub, "name")} (${sub.code})`,
                       }))}
                       classes={classes.map((c) => ({
-                        id: c.id, label: classLabel(classes, c.id),
+                        id: c.id, label: classLabel(classes, c.id, locale),
                       }))}
                       initialSubjectIds={tch.subjectIds}
                       initialClassIds={tch.classIds}

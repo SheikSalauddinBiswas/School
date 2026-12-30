@@ -9,6 +9,7 @@ import { getLocale } from "@/lib/i18n-server";
 import { attendancePct } from "@/lib/grades";
 import { getStore } from "@/lib/store";
 import { SectionCard, dateTimeText, requireRole, yearText } from "../_shared";
+import { loc, locField } from "@/lib/content-i18n";
 const auditActionLabel: Record<string, string> = {
   CREATE: "তৈরি", UPDATE: "হালনাগাদ", DELETE: "মুছে ফেলা", UPSERT: "সংরক্ষণ",
   APPROVE: "অনুমোদন", APPROVED: "অনুমোদিত", REJECTED: "প্রত্যাখ্যাত",
@@ -61,7 +62,7 @@ export default async function AdminAnalyticsPage() {
   const todayPct = todayRows.length ? attendancePct(todayRows) : null;
 
   const classCounts = classes.map((c) => ({
-    label: classLabel(classes, c.id),
+    label: classLabel(classes, c.id, locale),
     value: students.filter((s) => s.classId === c.id).length,
   }));
 
@@ -96,7 +97,7 @@ export default async function AdminAnalyticsPage() {
     <div>
       <PageHead
         title={t("অ্যানালিটিক্স")}
-        sub={t("আসসালামু আলাইকুম, {name} — প্রতিষ্ঠানের আজকের ({date}) সারসংক্ষেপ।", { name: session.name, date: bnDate(today, locale) })}
+        sub={t("আসসালামু আলাইকুম, {name} — প্রতিষ্ঠানের আজকের ({date}) সারসংক্ষেপ।", { name: loc(locale, session.name, session.nameEn), date: bnDate(today, locale) })}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-6">
@@ -160,13 +161,13 @@ export default async function AdminAnalyticsPage() {
                 <li key={a.id} className="rounded-2xl p-4" style={{ background: "var(--chip)" }}>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="badge badge-blue">{t(auditActionLabel[a.action] ?? a.action)}</span>
-                    <span className="font-bold">{a.actorName}</span>
+                    <span className="font-bold">{locField(locale, a, "actorName")}</span>
                     <span className="muted text-sm">
                       {dateTimeText(a.createdAt, locale)}
                     </span>
                   </div>
                   <p className="text-sm mt-1 break-words">
-                    {t(auditEntityLabel[a.entity] ?? a.entity)}{a.detail ? ` — ${a.detail}` : ""}
+                    {t(auditEntityLabel[a.entity] ?? a.entity)}{a.detail ? ` — ${locField(locale, a, "detail")}` : ""}
                   </p>
                 </li>
               ))}

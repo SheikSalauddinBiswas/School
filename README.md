@@ -99,6 +99,9 @@ Without `DATABASE_URL`, `npm run dev` works immediately in demo mode.
    for the client-demo deployment, `DEMO_MODE=true` (seeds demo data +
    demo logins + simulated payments into Neon). Optionally
    `NEXT_PUBLIC_SITE_URL` with the final domain.
+   For serverless speed, prefer Neon's **pooled** connection string
+   (the `-pooler` host Vercel injects) so each function instance reuses
+   PgBouncer connections instead of opening new ones per request.
 4. **Redeploy** after adding variables. First request seeds demo data if
    the database is empty; `/api/health` should then report
    `database: "connected"` and the portal header "Cloud connected".

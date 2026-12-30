@@ -90,7 +90,7 @@ export function LanguageToggle() {
   }, [locale, router]);
 
   const label =
-    locale === "bn" ? "Switch to English" : "বাংলায় বদলান";
+    locale === "bn" ? "ইংরেজিতে বদলান" : "Switch to Bangla";
 
   return (
     <button

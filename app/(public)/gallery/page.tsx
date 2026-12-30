@@ -3,9 +3,9 @@ import { EmptyState, PageHead } from "@/components/ui";
 import { GalleryGrid } from "@/components/widgets";
 import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
-import { getStore } from "@/lib/store";
+import { locField } from "@/lib/content-i18n";
+import { listCachedGallery } from "@/lib/public-data";
 
-export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = translator(await getLocale());
@@ -16,9 +16,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function GalleryPage() {
-  const t = translator(await getLocale());
-  const store = await getStore();
-  const items = await store.listGallery();
+  const locale = await getLocale();
+  const t = translator(locale);
+  const items = await listCachedGallery();
 
   return (
     <div>
@@ -39,8 +39,8 @@ export default async function GalleryPage() {
         <GalleryGrid
           items={items.map((item) => ({
             id: item.id,
-            title: item.title,
-            album: item.album,
+            title: locField(locale, item, "title"),
+            album: locField(locale, item, "album"),
             imageUrl: item.imageUrl,
           }))}
         />

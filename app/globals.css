@@ -326,3 +326,33 @@ html[data-theme="light"] .orb { opacity: 0.32; }
 }
 
 @media (prefers-reduced-motion: reduce){.lang-icon-inner,.lang-icon-letter{animation:none}.lang-icon-inner svg{transition:none}}
+
+/* --- performance: instant tap feedback + cheaper mobile paint --- */
+.nav-pending-dot {
+  display: inline-block; width: 7px; height: 7px; margin-left: 6px;
+  border-radius: 999px; background: currentColor; vertical-align: middle;
+  animation: navPending 0.7s ease-in-out infinite alternate;
+}
+@keyframes navPending { from { opacity: 0.25; transform: scale(0.7); } to { opacity: 1; transform: scale(1.15); } }
+@media (max-width: 768px) {
+  /* backdrop blur is the priciest paint on phones: keep the glass
+     look with a smaller radius and a more solid surface. */
+  .glass {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .orb { filter: blur(42px); animation: none; }
+  .palette-wrap, .modal-wrap { backdrop-filter: blur(3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-pending-dot { animation: none; }
+  .orb { animation: none; }
+}
+
+/* hero slider */
+.hero-slider:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; border-radius: 24px; }
+.hero-slider-btn { font-size: 1.5rem; line-height: 1; transition: transform .2s ease; }
+.hero-slider-btn:active { transform: scale(.88); }
+@media (prefers-reduced-motion: reduce) {
+  .hero-slider * { transition: none !important; }
+}

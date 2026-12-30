@@ -8,6 +8,7 @@ import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
 import { NoProfile, SectionCard, gpaText, subjectName } from "../../_shared";
+import { loc, locField } from "@/lib/content-i18n";
 
 export default async function StudentResultsPage() {
   const session = await getSession();
@@ -29,7 +30,7 @@ export default async function StudentResultsPage() {
       <div>
         <PageHead title={t("আমার রেজাল্ট")}
           sub={t("{class} · রোল {roll}", {
-            class: classLabel(bundle.classes, student.classId),
+            class: classLabel(bundle.classes, student.classId, locale),
             roll: num(student.rollNo, locale),
           })} />
         <EmptyState
@@ -48,15 +49,15 @@ export default async function StudentResultsPage() {
         <PageHead
           title={t("আমার রেজাল্ট")}
           sub={t("{name} · {class} · রোল {roll} · {code}", {
-            name: session.name,
-            class: classLabel(bundle.classes, student.classId),
+            name: loc(locale, session.name, session.nameEn),
+            class: classLabel(bundle.classes, student.classId, locale),
             roll: num(student.rollNo, locale), code: student.studentCode,
           })}
         />
 
         <div className="grid gap-4 sm:grid-cols-3 mb-6">
           <StatCard label={t("সর্বশেষ GPA")} value={gpaText(latest.gpa, locale)}
-            hint={latest.exam.name} />
+            hint={locField(locale, latest.exam, "name")} />
           <StatCard label={t("পরীক্ষা হয়েছে")} value={num(bundle.byExam.length, locale)}
             hint={t("মোট প্রকাশিত রেজাল্ট")} />
           <StatCard label={t("সেরা GPA")}
@@ -68,7 +69,7 @@ export default async function StudentResultsPage() {
           <SectionCard title={t("GPA তুলনা")}>
             <BarChart
               data={bundle.byExam.map((x) => ({
-                label: x.exam.name,
+                label: locField(locale, x.exam, "name"),
                 value: x.gpa,
                 max: 5,
               }))}
@@ -77,7 +78,7 @@ export default async function StudentResultsPage() {
           </SectionCard>
           <SectionCard title={t("মার্কশিট")}>
             <p className="muted">
-              {t("সর্বশেষ পরীক্ষার ({exam}) মার্কশিট প্রিন্ট করুন বা PDF হিসেবে সংরক্ষণ করুন।", { exam: latest.exam.name })}
+              {t("সর্বশেষ পরীক্ষার ({exam}) মার্কশিট প্রিন্ট করুন বা PDF হিসেবে সংরক্ষণ করুন।", { exam: locField(locale, latest.exam, "name") })}
             </p>
             <div className="mt-4">
               <PrintButton label={t("মার্কশিট প্রিন্ট / PDF")} />
@@ -87,7 +88,7 @@ export default async function StudentResultsPage() {
 
         <div className="space-y-6">
           {[...bundle.byExam].reverse().map(({ exam, rows, gpa }) => (
-            <SectionCard key={exam.id} title={`${exam.name} — GPA ${gpaText(gpa, locale)}`}>
+            <SectionCard key={exam.id} title={`${locField(locale, exam, "name")} — GPA ${gpaText(gpa, locale)}`}>
               <div className="table-wrap">
                 <table className="data" style={{ minWidth: 360 }}>
                   <thead>
@@ -96,7 +97,7 @@ export default async function StudentResultsPage() {
                   <tbody>
                     {rows.map((r) => (
                       <tr key={r.id}>
-                        <td>{subjectName(bundle.subjects, r.subjectId)}</td>
+                        <td>{subjectName(bundle.subjects, r.subjectId, locale)}</td>
                         <td>{num(r.marks, locale)}</td>
                         <td><span className="badge badge-blue">{r.grade}</span></td>
                         <td>{gpaText(r.gpa, locale)}</td>
@@ -120,14 +121,14 @@ export default async function StudentResultsPage() {
       <div className="print-area">
         <div style={{ textAlign: "center", marginBottom: 16 }}>
           <div style={{ fontSize: 22, fontWeight: 800 }}>{settings.schoolName}</div>
-          <div>{settings.address} · {settings.phone}</div>
+          <div>{settings.address} · {loc(locale, settings.phone)}</div>
           <div style={{ fontSize: 17, fontWeight: 700, marginTop: 8 }}>
-            {t("মার্কশিট — {exam}", { exam: latest.exam.name })}
+            {t("মার্কশিট — {exam}", { exam: locField(locale, latest.exam, "name") })}
           </div>
         </div>
         <p>
-          {t("নাম:")} <strong>{session.name}</strong> · {t("শ্রেণি:")}{" "}
-          <strong>{classLabel(bundle.classes, student.classId)}</strong> · {t("রোল:")}{" "}
+          {t("নাম:")} <strong>{loc(locale, session.name, session.nameEn)}</strong> · {t("শ্রেণি:")}{" "}
+          <strong>{classLabel(bundle.classes, student.classId, locale)}</strong> · {t("রোল:")}{" "}
           <strong>{num(student.rollNo, locale)}</strong> · {t("আইডি:")} <strong>{student.studentCode}</strong>
         </p>
         <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 12 }}>
@@ -144,7 +145,7 @@ export default async function StudentResultsPage() {
             {latest.rows.map((r) => (
               <tr key={r.id}>
                 <td style={{ border: "1px solid #999", padding: 8 }}>
-                  {subjectName(bundle.subjects, r.subjectId)}
+                  {subjectName(bundle.subjects, r.subjectId, locale)}
                 </td>
                 <td style={{ border: "1px solid #999", padding: 8 }}>{num(r.marks, locale)}</td>
                 <td style={{ border: "1px solid #999", padding: 8 }}>{r.grade}</td>

@@ -125,9 +125,9 @@ describe("temp passwords + demo gating + auth secret", () => {
 
 describe("class resolution + student sequence", () => {
   const classes = [
-    { id: "c9a", name: "নবম শ্রেণি", section: "A", level: 9, room: null, classTeacherId: null },
-    { id: "c9b", name: "নবম শ্রেণি", section: "B", level: 9, room: null, classTeacherId: null },
-    { id: "c6a", name: "ষষ্ঠ শ্রেণি", section: "A", level: 6, room: null, classTeacherId: null },
+    { id: "c9a", name: "নবম শ্রেণি", nameEn: "Class Nine", section: "A", level: 9, room: null, classTeacherId: null },
+    { id: "c9b", name: "নবম শ্রেণি", nameEn: "Class Nine", section: "B", level: 9, room: null, classTeacherId: null },
+    { id: "c6a", name: "ষষ্ঠ শ্রেণি", nameEn: "Class Six", section: "A", level: 6, room: null, classTeacherId: null },
   ];
   it("exact name, name (section), ambiguous and unknown", () => {
     expect(resolveClassApplied(classes, "ষষ্ঠ শ্রেণি")?.id).toBe("c6a");
@@ -170,7 +170,7 @@ describe("seed integrity + memory store constraints", () => {
     const store = await MemoryStore.create();
     await expect(store.createUser({
       id: "usr_dup_test", email: "admin@campusmark.edu", passwordHash: "x",
-      name: "Dup", role: "ADMIN", phone: null, avatarUrl: null,
+      name: "Dup", nameEn: "Dup", role: "ADMIN", phone: null, avatarUrl: null,
       isActive: true, tokenVersion: 0, mustChangePassword: false,
     })).rejects.toMatchObject({ code: "P2002" });
   });

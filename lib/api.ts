@@ -39,7 +39,7 @@ export async function requireUser(
     };
   }
   const user: SessionUser = {
-    id: record.id, email: record.email, name: record.name, role: record.role,
+    id: record.id, email: record.email, name: record.name, nameEn: record.nameEn, role: record.role,
     tokenVersion: record.tokenVersion,
     mustChangePassword: record.mustChangePassword,
   };
@@ -85,8 +85,8 @@ export async function audit(
     await store.createAudit({
       id: uid("aud"),
       actorId: user?.id ?? null,
-      actorName: user?.name ?? "System",
-      action, entity, entityId, detail,
+      actorName: user?.name ?? "System", actorNameEn: user?.nameEn ?? user?.name ?? "System",
+      action, entity, entityId, detail, detailEn: detail,
       createdAt: new Date().toISOString(),
     });
   } catch (e) {
@@ -112,13 +112,13 @@ export function resolveClassApplied(
   classes: ClassRoom[], classApplied: string,
 ): ClassRoom | null {
   const value = classApplied.trim();
-  const exact = classes.filter((c) => c.name === value);
+  const exact = classes.filter((c) => c.name === value || c.nameEn === value);
   if (exact.length === 1) return exact[0];
   if (exact.length > 1) return null; // ambiguous without a section
   const m = /^(.*)\s*\(([^()]*)\)\s*$/.exec(value);
   if (m) {
     return classes.find(
-      (c) => c.name === m[1].trim() && c.section === m[2].trim()) ?? null;
+      (c) => (c.name === m[1].trim() || c.nameEn === m[1].trim()) && c.section === m[2].trim()) ?? null;
   }
   return null;
 }
@@ -139,9 +139,11 @@ export async function createGuardianAccount(
   opts: {
     studentId: string;
     guardianName: string;
+    guardianNameEn?: string;
     guardianPhone: string;
     email: string;
     relation?: string;
+    relationEn?: string;
   },
 ): Promise<GuardianCredentials> {
   const email = opts.email.toLowerCase();
@@ -150,7 +152,7 @@ export async function createGuardianAccount(
   await store.createUser({
     id: userId, email,
     passwordHash: await bcrypt.hash(temporaryPassword, 10),
-    name: opts.guardianName, role: "GUARDIAN",
+    name: opts.guardianName, nameEn: opts.guardianNameEn ?? "", role: "GUARDIAN",
     phone: normalizePhone(opts.guardianPhone),
     avatarUrl: null, isActive: true,
     tokenVersion: 0, mustChangePassword: true,
@@ -158,7 +160,7 @@ export async function createGuardianAccount(
   try {
     await store.createGuardian({
       id: uid("grd"), userId, studentId: opts.studentId,
-      relation: opts.relation ?? "অভিভাবক",
+      relation: opts.relation ?? "অভিভাবক", relationEn: opts.relationEn ?? "Guardian",
     });
   } catch (e) {
     await store.deleteUser(userId).catch(() => {});
@@ -189,10 +191,12 @@ export async function createStudentAccount(
   store: Store,
   opts: {
     name: string;
+    nameEn?: string;
     email: string;
     classRoom: ClassRoom;
     rollNo?: number;
     guardianName: string;
+    guardianNameEn?: string;
     guardianPhone: string;
     guardianEmail: string;
     bloodGroup?: string | null;
@@ -206,7 +210,7 @@ export async function createStudentAccount(
   await store.createUser({
     id: userId, email,
     passwordHash: await bcrypt.hash(temporaryPassword, 10),
-    name: opts.name, role: "STUDENT", phone: guardianPhone,
+    name: opts.name, nameEn: opts.nameEn ?? "", role: "STUDENT", phone: guardianPhone,
     avatarUrl: null, isActive: true,
     tokenVersion: 0, mustChangePassword: true,
   });
@@ -228,8 +232,8 @@ export async function createStudentAccount(
           classId: opts.classRoom.id, section: opts.classRoom.section,
           bloodGroup: opts.bloodGroup ?? null,
           dateOfBirth: opts.dateOfBirth ?? null,
-          guardianName: opts.guardianName, guardianPhone,
-          address: null, photoUrl: null, lastPromotedYear: null,
+          guardianName: opts.guardianName, guardianNameEn: opts.guardianNameEn ?? "", guardianPhone,
+          address: null, addressEn: "", photoUrl: null, lastPromotedYear: null,
         });
       } catch (e) {
         lastError = e;
@@ -241,6 +245,7 @@ export async function createStudentAccount(
     const guardian = await createGuardianAccount(store, {
       studentId: student.id,
       guardianName: opts.guardianName,
+      guardianNameEn: opts.guardianNameEn,
       guardianPhone,
       email: opts.guardianEmail,
     });

@@ -76,7 +76,7 @@ export async function POST(req: Request) {
         }
       }
       await store.updateSubmissionFeedback(
-        parsed.data.submissionId, parsed.data.feedback, parsed.data.grade);
+        parsed.data.submissionId, parsed.data.feedback, parsed.data.grade, parsed.data.feedbackEn);
       await audit(auth.user, "FEEDBACK", "Submission", parsed.data.submissionId, parsed.data.grade);
       return ok({ saved: true });
     }
@@ -96,8 +96,8 @@ export async function POST(req: Request) {
       }
       const submission = await store.upsertSubmission({
         id: uid("subm"), assignmentId: parsed.data.assignmentId,
-        studentId: student.id, content: parsed.data.content,
-        feedback: null, grade: null, submittedAt: new Date().toISOString(),
+        studentId: student.id, content: parsed.data.content, contentEn: "",
+        feedback: null, feedbackEn: "", grade: null, submittedAt: new Date().toISOString(),
       });
       await audit(auth.user, "SUBMIT", "Assignment", assignment.id, assignment.title);
       return ok({

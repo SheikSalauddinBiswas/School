@@ -1,6 +1,7 @@
 import { prisma } from "./db";
 import { shouldSeedDemoData } from "./env";
-import { buildSeed, DEFAULT_SETTINGS, type SeedCollections } from "./seed-data";
+import { buildSeed, DEFAULT_SETTINGS, SEED_ENGLISH_PATCHES, type SeedCollections } from "./seed-data";
+import { seededEn } from "./content-i18n";
 import { fillMissingEnglishSettings } from "./settings-i18n";
 import { notFoundError, type PromotionUpdate, type Store } from "./store";
 import type {
@@ -129,6 +130,72 @@ const mapTeacher = (t: Record<string, unknown>): Teacher => {
 };
 const teacherInclude = { subjectLinks: true, classLinks: true } as const;
 
+
+/**
+ * Fill only empty *En columns on rows seeded before the English content
+ * fields existed (live Neon data). Admin-entered English is never
+ * overwritten: every update is guarded on the English field being empty,
+ * and seeded patches only apply to the known seeded ids. One cheap
+ * count query per server instance decides whether any work is needed.
+ */
+async function fillMissingContentEnglish(): Promise<void> {
+  const [noticeMissing, userMissing] = await Promise.all([
+    prisma.notice.count({ where: { id: { startsWith: "ntc_" }, titleEn: "" } }),
+    prisma.user.count({ where: { id: { startsWith: "usr_" }, nameEn: "" } }),
+  ]);
+  if (noticeMissing === 0 && userMissing === 0) return;
+  const db = prisma as unknown as Record<string, {
+    updateMany: (args: unknown) => Promise<unknown>;
+    findMany: (args: unknown) => Promise<Record<string, unknown>[]>;
+  }>;
+  const jobs: Promise<unknown>[] = [];
+  for (const [model, rows] of Object.entries(SEED_ENGLISH_PATCHES)) {
+    for (const [id, patch] of Object.entries(rows)) {
+      for (const [field, value] of Object.entries(patch)) {
+        jobs.push(db[model].updateMany({
+          where: { id, [field]: "" }, data: { [field]: value },
+        }));
+      }
+    }
+  }
+  // People/classes/subjects/etc: translate exact seeded strings.
+  const byName: [string, string, string][] = [
+    ["user", "name", "nameEn"], ["classRoom", "name", "nameEn"],
+    ["subject", "name", "nameEn"], ["teacher", "designation", "designationEn"],
+    ["teacher", "department", "departmentEn"],
+    ["student", "guardianName", "guardianNameEn"],
+    ["student", "address", "addressEn"],
+    ["guardian", "relation", "relationEn"],
+    ["admission", "applicantName", "applicantNameEn"],
+    ["admission", "classApplied", "classAppliedEn"],
+    ["admission", "guardianName", "guardianNameEn"],
+    ["admission", "previousSchool", "previousSchoolEn"],
+    ["message", "name", "nameEn"], ["message", "subject", "subjectEn"],
+    ["message", "body", "bodyEn"],
+    ["notification", "title", "titleEn"], ["notification", "body", "bodyEn"],
+    ["leaveRequest", "reason", "reasonEn"],
+    ["submission", "content", "contentEn"],
+    ["submission", "feedback", "feedbackEn"],
+    ["auditLog", "actorName", "actorNameEn"],
+  ];
+  for (const [model, bnField, enField] of byName) {
+    jobs.push((async () => {
+      const rows = await db[model].findMany({
+        where: { [enField]: "" }, select: { id: true, [bnField]: true },
+      });
+      await Promise.all(rows.map(async (row) => {
+        const bn = row[bnField];
+        const en = typeof bn === "string" ? seededEn(bn) : undefined;
+        if (!en) return;
+        await db[model].updateMany({
+          where: { id: row.id, [enField]: "" }, data: { [enField]: en },
+        });
+      }));
+    })());
+  }
+  await Promise.all(jobs);
+}
+
 export class PrismaStore implements Store {
   readonly mode = "database" as const;
   private seeded = false;
@@ -138,6 +205,8 @@ export class PrismaStore implements Store {
     // Demo data is seeded into a real database ONLY when explicitly
     // opted in (DEMO_MODE=true or SEED_DEMO_DATA=true).
     if (shouldSeedDemoData()) await seedDatabaseIfEmpty();
+    await fillMissingContentEnglish().catch((e) =>
+      console.error("[i18n] english fill failed", e));
     this.seeded = true;
   }
 
@@ -530,8 +599,8 @@ export class PrismaStore implements Store {
     });
     return { ...r, submittedAt: r.submittedAt.toISOString() } as Submission;
   }
-  async updateSubmissionFeedback(id: string, feedback: string, grade: string) {
-    await prisma.submission.update({ where: { id }, data: { feedback, grade } });
+  async updateSubmissionFeedback(id: string, feedback: string, grade: string, feedbackEn = "") {
+    await prisma.submission.update({ where: { id }, data: { feedback, feedbackEn, grade } });
   }
 
   async listLibraryLoans(studentId: string) {

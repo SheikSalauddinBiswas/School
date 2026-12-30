@@ -7,6 +7,7 @@ import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
 import { SectionCard } from "../../_shared";
+import { locField } from "@/lib/content-i18n";
 
 const paymentStatusLabel: Record<string, string> = {
   PAID: "পরিশোধিত", PENDING: "অপেক্ষমাণ", FAILED: "ব্যর্থ",
@@ -49,10 +50,10 @@ export default async function AdminAdmissionsPage() {
       ) : (
         <div className="space-y-4">
           {admissions.map((a) => (
-            <SectionCard key={a.id} title={a.applicantName}>
+            <SectionCard key={a.id} title={locField(locale, a, "applicantName")}>
               <div className="flex flex-wrap items-center gap-2">
                 {statusBadge(a.status, locale)}
-                <span className="badge badge-blue">{a.classApplied}</span>
+                <span className="badge badge-blue">{locField(locale, a, "classApplied")}</span>
                 <span className="muted text-sm">
                   {t("ট্র্যাকিং: {id} · আবেদন {date}", { id: a.trackingId, date: bnDate(a.createdAt, locale) })}
                 </span>
@@ -60,7 +61,7 @@ export default async function AdminAdmissionsPage() {
               <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-2 mt-4 text-sm">
                 <div className="flex flex-wrap justify-between gap-2">
                   <dt className="muted">{t("অভিভাবক")}</dt>
-                  <dd className="font-semibold">{a.guardianName}</dd>
+                  <dd className="font-semibold">{locField(locale, a, "guardianName")}</dd>
                 </div>
                 <div className="flex flex-wrap justify-between gap-2">
                   <dt className="muted">{t("অভিভাবকের মোবাইল")}</dt>
@@ -78,7 +79,7 @@ export default async function AdminAdmissionsPage() {
                 </div>
                 <div className="flex flex-wrap justify-between gap-2">
                   <dt className="muted">{t("আগের প্রতিষ্ঠান")}</dt>
-                  <dd className="font-semibold">{a.previousSchool ?? "—"}</dd>
+                  <dd className="font-semibold">{locField(locale, a, "previousSchool") || "—"}</dd>
                 </div>
                 <div className="flex flex-wrap justify-between gap-2">
                   <dt className="muted">{t("আগের ফলাফল")}</dt>

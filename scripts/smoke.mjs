@@ -577,6 +577,53 @@ for (const path of ["/about", "/academics", "/notices", "/gallery", "/admission"
   const r = await req(path, { cookie: en });
   check(`EN GET ${path} 200 + lang=en`, r.status === 200 && r.text.includes('lang="en"'), `got ${r.status}`);
 }
+// Seeded/CMS content (not just UI chrome) must switch language too.
+const visibleText = (html) => html
+  .replace(/<script[\s\S]*?<\/script>/g, " ")
+  .replace(/<style[\s\S]*?<\/style>/g, " ")
+  // Smoke-created user-entered Bangla content honestly falls back as-is.
+  .replace(/স্মোক[^<]*/g, " ");
+const banglaRe = /[\u0980-\u09F2\u09F4-\u09FF]/; // excludes ৳ currency sign
+for (const path of ["/", "/about", "/academics", "/academics/teachers",
+  "/notices", "/gallery", "/admission", "/contact"]) {
+  const r = await req(path, { cookie: en });
+  const text = visibleText(r.text);
+  check(`EN ${path} no Bangla seeded-content leftovers`, !banglaRe.test(text),
+    (text.match(/.{0,40}[\u0980-\u09FF].{0,40}/) ?? [""])[0]);
+}
+const enNotices = await req("/notices", { cookie: en });
+check("EN notices show English seeded titles",
+  enNotices.text.includes("Admission Notice for the 2027 Academic Year") &&
+  enNotices.text.includes("Annual Exam Routine Published"));
+const enGallery = await req("/gallery", { cookie: en });
+check("EN gallery shows English captions/albums",
+  enGallery.text.includes("Science Fair") && enGallery.text.includes("Annual Sports"));
+const enAcademics = await req("/academics", { cookie: en });
+check("EN academics shows English classes/subjects",
+  enAcademics.text.includes("Class Nine") && enAcademics.text.includes("Mathematics"));
+const enTeachers = await req("/academics/teachers", { cookie: en });
+check("EN teachers show English names/designations",
+  enTeachers.text.includes("Senior Teacher") || enTeachers.text.includes("Assistant Teacher"));
+const bnNotices = await req("/notices");
+check("BN notices keep Bangla seeded titles", banglaRe.test(visibleText(bnNotices.text)));
+const enSearch = await req("/api/search?q=notice", { cookie: en });
+check("EN search results have no Bangla titles",
+  enSearch.json?.ok && enSearch.json.data.items.filter((i) => !i.title.includes("স্মোক")).every((i) => !banglaRe.test(i.title)),
+  JSON.stringify(enSearch.json?.data?.items));
+const enNoticeChat = await req("/api/chat", {
+  method: "POST", cookie: en, body: { message: "latest notice please" },
+});
+check("EN chatbot latest-notice reply has no Bangla",
+  enNoticeChat.json?.ok && !banglaRe.test(enNoticeChat.json.data.reply),
+  JSON.stringify(enNoticeChat.json?.data));
+check("hero slider present with carousel semantics + controls",
+  bnHome.text.includes('aria-roledescription="carousel"') &&
+  bnHome.text.includes("hero-slider") &&
+  (bnHome.text.match(/aria-roledescription="slide"/g) ?? []).length >= 4);
+check("hero slider bilingual slide text",
+  bnHome.text.includes("ভর্তি চলছে — অনলাইনে আবেদন") &&
+  enHome.text.includes("Admission Open — Apply Online") &&
+  enHome.text.includes("Smart Attendance, Instant Updates"));
 const enAdmin = await req("/portal/admin", { cookie: `${admin.cookie}; ${en}` });
 check("EN admin portal renders English tabs",
   enAdmin.status === 200 && enAdmin.text.includes("Analytics"));

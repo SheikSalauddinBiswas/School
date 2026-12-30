@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
-import { getStore } from "@/lib/store";
+import { listCachedNotices } from "@/lib/public-data";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 const PUBLIC_ROUTES: { path: string; priority: number; changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"] }[] = [
   { path: "/", priority: 1, changeFrequency: "daily" },
@@ -27,8 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   try {
-    const store = await getStore();
-    const notices = await store.listNotices();
+    const notices = await listCachedNotices();
     for (const notice of notices) {
       entries.push({
         url: `${base}/notices/${notice.id}`,

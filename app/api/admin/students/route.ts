@@ -9,6 +9,7 @@ import { todayISO } from "@/lib/data";
 import { getStore, type PromotionUpdate } from "@/lib/store";
 import { studentCreateSchema, validationMessage } from "@/lib/validation";
 import { z } from "zod";
+import { invalidatePublic, PUBLIC_TAGS } from "@/lib/cache-invalidate";
 
 export const dynamic = "force-dynamic";
 
@@ -52,15 +53,18 @@ export async function POST(req: Request) {
     }
     const { student, credentials } = await createStudentAccount(store, {
       name: parsed.data.name,
+      nameEn: parsed.data.nameEn,
       email,
       classRoom: cls,
       rollNo: parsed.data.rollNo,
       guardianName: parsed.data.guardianName,
+      guardianNameEn: parsed.data.guardianNameEn,
       guardianPhone: parsed.data.guardianPhone,
       guardianEmail,
       bloodGroup: parsed.data.bloodGroup ?? null,
     });
     await audit(auth.user, "CREATE", "Student", student.id, student.studentCode);
+    invalidatePublic(PUBLIC_TAGS.people);
     return ok({ student, credentials }, 201);
   } catch (e) {
     return handleStoreError(e, req);

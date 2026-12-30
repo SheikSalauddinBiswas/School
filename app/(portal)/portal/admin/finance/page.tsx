@@ -8,6 +8,7 @@ import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
 import { SectionCard, yearText } from "../../_shared";
+import { locName } from "@/lib/content-i18n";
 
 const methodLabel: Record<string, string> = {
   bkash: "বিকাশ", nagad: "নাগাদ", card: "কার্ড",
@@ -30,7 +31,8 @@ export default async function AdminFinancePage() {
   const studentOf = new Map(students.map((s) => [s.id, s]));
   const nameOf = new Map<string, string>();
   await Promise.all(students.map(async (s) => {
-    nameOf.set(s.id, (await store.findUserById(s.userId))?.name ?? s.studentCode);
+    const u = await store.findUserById(s.userId);
+    nameOf.set(s.id, u ? locName(locale, u) : s.studentCode);
   }));
 
   const paid = invoices.filter((i) => i.status === "PAID");
@@ -103,7 +105,7 @@ export default async function AdminFinancePage() {
                           </div>
                           <div className="muted text-sm">
                             {student
-                              ? `${classLabel(classes, student.classId)} · ${t("রোল {n}", { n: num(student.rollNo, locale) })} · ${student.studentCode}`
+                              ? `${classLabel(classes, student.classId, locale)} · ${t("রোল {n}", { n: num(student.rollNo, locale) })} · ${student.studentCode}`
                               : ""}
                           </div>
                         </td>

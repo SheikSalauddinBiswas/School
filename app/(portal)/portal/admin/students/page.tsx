@@ -10,6 +10,7 @@ import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
 import { SectionCard } from "../../_shared";
+import { locField, locName } from "@/lib/content-i18n";
 
 export default async function AdminStudentsPage() {
   const session = await getSession();
@@ -25,7 +26,7 @@ export default async function AdminStudentsPage() {
   const userOf = new Map<string, { name: string; email: string }>();
   await Promise.all(students.map(async (s) => {
     const u = await store.findUserById(s.userId);
-    userOf.set(s.id, { name: u?.name ?? "—", email: u?.email ?? "—" });
+    userOf.set(s.id, { name: u ? locName(locale, u) : "—", email: u?.email ?? "—" });
   }));
 
   const sortedClasses = [...classes].sort((a, b) => a.level - b.level);
@@ -52,7 +53,7 @@ export default async function AdminStudentsPage() {
       <div className="grid gap-4 lg:grid-cols-2 items-start">
         <SectionCard title={t("নতুন শিক্ষার্থী যুক্ত করুন")}>
           <StudentCreateForm
-            classes={sortedClasses.map((c) => ({ id: c.id, label: classLabel(classes, c.id) }))}
+            classes={sortedClasses.map((c) => ({ id: c.id, label: classLabel(classes, c.id, locale) }))}
           />
         </SectionCard>
 
@@ -67,13 +68,13 @@ export default async function AdminStudentsPage() {
               return (
                 <li key={c.id} className="rounded-2xl p-4" style={{ background: "var(--chip)" }}>
                   <div className="font-bold mb-2">
-                    {classLabel(classes, c.id)}
+                    {classLabel(classes, c.id, locale)}
                     <span className="muted font-semibold text-sm">{t(" · {n} জন", { n: num(count, locale) })}</span>
                   </div>
                   <PromoteForm
                     classId={c.id}
-                    classLabelText={classLabel(classes, c.id)}
-                    nextLabel={next ? classLabel(classes, next.id) : null}
+                    classLabelText={classLabel(classes, c.id, locale)}
+                    nextLabel={next ? classLabel(classes, next.id, locale) : null}
                     count={count}
                   />
                 </li>
@@ -104,9 +105,9 @@ export default async function AdminStudentsPage() {
                     <tr key={s.id}>
                       <td className="font-semibold break-words">{userOf.get(s.id)?.name}</td>
                       <td>{s.studentCode}</td>
-                      <td>{classLabel(classes, s.classId)}</td>
+                      <td>{classLabel(classes, s.classId, locale)}</td>
                       <td>{num(s.rollNo, locale)}</td>
-                      <td>{s.guardianName}</td>
+                      <td>{locField(locale, s, "guardianName")}</td>
                       <td>{s.guardianPhone}</td>
                       <td className="break-all">{userOf.get(s.id)?.email}</td>
                       <td>

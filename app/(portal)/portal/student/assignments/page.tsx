@@ -8,6 +8,7 @@ import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
 import { NoProfile, SectionCard, dateTimeText, isLateSubmission, subjectName } from "../../_shared";
+import { locField } from "@/lib/content-i18n";
 
 export default async function StudentAssignmentsPage() {
   const session = await getSession();
@@ -54,10 +55,10 @@ export default async function StudentAssignmentsPage() {
             const sub = submissionOf(a.id);
             const overdue = !sub && new Date(a.dueAt).getTime() < Date.now();
             return (
-              <SectionCard key={a.id} title={a.title}>
+              <SectionCard key={a.id} title={locField(locale, a, "title")}>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="badge badge-blue">
-                    {subjectName(bundle.subjects, a.subjectId)}
+                    {subjectName(bundle.subjects, a.subjectId, locale)}
                   </span>
                   {sub ? (
                     <span className="badge badge-green">{t("জমা দেওয়া হয়েছে")}</span>
@@ -74,7 +75,7 @@ export default async function StudentAssignmentsPage() {
                     {t("শেষ সময়: {date}", { date: dateTimeText(a.dueAt, locale) })}
                   </span>
                 </div>
-                <p className="mt-3 break-words">{a.description}</p>
+                <p className="mt-3 break-words">{locField(locale, a, "description")}</p>
                 {a.materialName ? (
                   <p className="muted text-sm mt-1">{t("সংযুক্ত উপকরণ: {file}", { file: a.materialName })}</p>
                 ) : null}
@@ -90,7 +91,7 @@ export default async function StudentAssignmentsPage() {
                         </span>
                       ) : null}
                     </div>
-                    <p className="text-sm mt-1 break-words">{sub.feedback}</p>
+                    <p className="text-sm mt-1 break-words">{locField(locale, sub, "feedback")}</p>
                     <div className="muted text-sm mt-1">
                       {t("জমা: {date}", { date: dateTimeText(sub.submittedAt, locale) })}
                     </div>
@@ -123,7 +124,7 @@ export default async function StudentAssignmentsPage() {
                 <tbody>
                   {bundle.loans.map((loan) => (
                     <tr key={loan.id}>
-                      <td>{loan.bookTitle}</td>
+                      <td>{locField(locale, loan, "bookTitle")}</td>
                       <td>{bnDate(loan.borrowedAt, locale)}</td>
                       <td>{bnDate(loan.dueAt, locale)}</td>
                       <td>

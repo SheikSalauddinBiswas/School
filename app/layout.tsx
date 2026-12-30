@@ -1,28 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Hind_Siliguri, Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
+import { Hind_Siliguri, Space_Grotesk } from "next/font/google";
 import type { CSSProperties, ReactNode } from "react";
 import { LocaleProvider } from "@/components/locale";
 import { getLocale } from "@/lib/i18n-server";
 import "./globals.css";
 
 const hindSiliguri = Hind_Siliguri({
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "600", "700"],
   subsets: ["latin", "bengali"],
   variable: "--font-bn",
   display: "swap",
 });
 
 const spaceGrotesk = Space_Grotesk({
-  weight: ["400", "500", "600", "700"],
+  weight: ["500", "700"],
   subsets: ["latin"],
   variable: "--font-en",
-  display: "swap",
-});
-
-const plusJakarta = Plus_Jakarta_Sans({
-  weight: ["400", "500", "600", "700", "800"],
-  subsets: ["latin"],
-  variable: "--font-jakarta",
   display: "swap",
 });
 
@@ -82,8 +75,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // Inline custom properties guarantee the self-hosted next/font families win
   // over the named stacks declared in globals.css @theme (--font-bn/--font-en).
   const fontVars = {
-    "--font-bn": `${hindSiliguri.style.fontFamily}, ${plusJakarta.style.fontFamily}, system-ui, sans-serif`,
-    "--font-en": `${spaceGrotesk.style.fontFamily}, ${plusJakarta.style.fontFamily}, system-ui, sans-serif`,
+    "--font-bn": `${hindSiliguri.style.fontFamily}, system-ui, sans-serif`,
+    "--font-en": `${spaceGrotesk.style.fontFamily}, system-ui, sans-serif`,
   } as CSSProperties;
 
   return (
@@ -91,7 +84,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       lang={locale}
       data-theme="light"
       suppressHydrationWarning
-      className={`${hindSiliguri.variable} ${spaceGrotesk.variable} ${plusJakarta.variable}`}
+      className={`${hindSiliguri.variable} ${spaceGrotesk.variable}`}
       style={fontVars}
     >
       <body>

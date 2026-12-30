@@ -7,6 +7,7 @@ import { num } from "@/lib/format";
 import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
+import { locField, locName } from "@/lib/content-i18n";
 import {
   NoProfile, SectionCard, dateTimeText, isLateSubmission, subjectName,
 } from "../../_shared";
@@ -38,7 +39,8 @@ export default async function TeacherAssignmentsPage() {
 
   const studentName = new Map<string, string>();
   await Promise.all(students.map(async (s) => {
-    studentName.set(s.id, (await store.findUserById(s.userId))?.name ?? s.studentCode);
+    const u = await store.findUserById(s.userId);
+    studentName.set(s.id, u ? locName(locale, u) : s.studentCode);
   }));
   const studentMeta = new Map(students.map((s) => [s.id, s]));
 
@@ -72,8 +74,8 @@ export default async function TeacherAssignmentsPage() {
       ) : (
         <SectionCard title={t("নতুন অ্যাসাইনমেন্ট প্রকাশ করুন")}>
           <AssignmentForm
-            classes={ownClasses.map((c) => ({ id: c.id, label: classLabel(classes, c.id) }))}
-            subjects={subjectOptions.map((s) => ({ id: s.id, label: `${s.name} (${s.code})` }))}
+            classes={ownClasses.map((c) => ({ id: c.id, label: classLabel(classes, c.id, locale) }))}
+            subjects={subjectOptions.map((s) => ({ id: s.id, label: `${locField(locale, s, "name")} (${s.code})` }))}
           />
         </SectionCard>
       )}
@@ -91,10 +93,10 @@ export default async function TeacherAssignmentsPage() {
               .sort((x, y) => y.submittedAt.localeCompare(x.submittedAt));
             const classTotal = students.filter((s) => s.classId === a.classId).length;
             return (
-              <SectionCard key={a.id} title={a.title}>
+              <SectionCard key={a.id} title={locField(locale, a, "title")}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="badge badge-blue">{subjectName(subjects, a.subjectId)}</span>
-                  <span className="badge badge-blue">{classLabel(classes, a.classId)}</span>
+                  <span className="badge badge-blue">{subjectName(subjects, a.subjectId, locale)}</span>
+                  <span className="badge badge-blue">{classLabel(classes, a.classId, locale)}</span>
                   <span className="muted text-sm">
                     {t("শেষ সময়: {date}", { date: dateTimeText(a.dueAt, locale) })}
                     {t(" · জমা {done}/{total} জন", {
@@ -103,7 +105,7 @@ export default async function TeacherAssignmentsPage() {
                     })}
                   </span>
                 </div>
-                <p className="mt-3 break-words">{a.description}</p>
+                <p className="mt-3 break-words">{locField(locale, a, "description")}</p>
                 {a.materialName ? (
                   <p className="muted text-sm mt-1">{t("সংযুক্ত উপকরণ: {file}", { file: a.materialName })}</p>
                 ) : null}
@@ -141,14 +143,14 @@ export default async function TeacherAssignmentsPage() {
                             ) : null}
                           </div>
                           <p className="text-sm mt-2 break-words whitespace-pre-wrap">
-                            {sub.content}
+                            {locField(locale, sub, "content")}
                           </p>
                           <div className="muted text-sm mt-1">
                             {t("জমা: {date}", { date: dateTimeText(sub.submittedAt, locale) })}
                           </div>
                           <FeedbackForm
                             submissionId={sub.id}
-                            initialFeedback={sub.feedback}
+                            initialFeedback={sub.feedback} initialFeedbackEn={sub.feedbackEn}
                             initialGrade={sub.grade}
                           />
                         </li>

@@ -4,9 +4,9 @@ import { TeachersFilter, type TeacherCardData } from "@/components/forms-public"
 import { EmptyState, PageHead } from "@/components/ui";
 import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
-import { getStore } from "@/lib/store";
+import { loc } from "@/lib/content-i18n";
+import { listCachedTeacherCards } from "@/lib/public-data";
 
-export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = translator(await getLocale());
@@ -17,25 +17,18 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function TeachersPage() {
-  const t = translator(await getLocale());
-  const store = await getStore();
-  const teachers = await store.listTeachers();
-
-  const cards: TeacherCardData[] = (
-    await Promise.all(
-      teachers.map(async (teacher) => {
-        const user = await store.findUserById(teacher.userId);
-        if (!user) return null;
-        return {
-          id: teacher.id,
-          name: user.name,
-          designation: teacher.designation,
-          department: teacher.department,
-          employeeId: teacher.employeeId,
-        };
-      }),
-    )
-  ).filter((card): card is TeacherCardData => card !== null);
+  const locale = await getLocale();
+  const t = translator(locale);
+  const teachers = await listCachedTeacherCards();
+  const cards: TeacherCardData[] = teachers
+    .filter((teacher) => teacher.name)
+    .map((teacher) => ({
+      id: teacher.id,
+      name: loc(locale, teacher.name, teacher.nameEn),
+      designation: loc(locale, teacher.designation, teacher.designationEn),
+      department: loc(locale, teacher.department, teacher.departmentEn),
+      employeeId: teacher.employeeId,
+    }));
 
   return (
     <div>

@@ -1,4 +1,6 @@
+import { cache } from "react";
 import { getStore } from "./store";
+import { getCachedRawSettings, listCachedClasses, listCachedExams, listCachedSubjects } from "./public-data";
 import { attendancePct, overallGpa } from "./grades";
 import { getLocale } from "./i18n-server";
 import { localizedSettings } from "./settings-i18n";
@@ -9,14 +11,13 @@ import type { Student } from "./types";
  * in the *En CMS fields (Bangla fallback when empty). Admin CMS reads
  * the raw settings through the store so both languages stay editable.
  */
-export async function getSettings() {
-  const store = await getStore();
+export const getSettings = cache(async () => {
   const [settings, locale] = await Promise.all([
-    store.getSettings(),
+    getCachedRawSettings(),
     getLocale(),
   ]);
   return localizedSettings(settings, locale);
-}
+});
 
 export async function studentBundle(student: Student) {
   const store = await getStore();
@@ -25,9 +26,9 @@ export async function studentBundle(student: Student) {
       store.listAttendanceByStudent(student.id),
       store.listResultsByStudent(student.id),
       store.listInvoicesByStudent(student.id),
-      store.listExams(),
-      store.listSubjects(),
-      store.listClasses(),
+      listCachedExams(),
+      listCachedSubjects(),
+      listCachedClasses(),
       store.listAssignments(),
       store.listSubmissions(),
       store.listLibraryLoans(student.id),
@@ -50,11 +51,14 @@ export async function studentBundle(student: Student) {
 }
 
 export function classLabel(
-  classes: { id: string; name: string; section: string }[],
+  classes: { id: string; name: string; nameEn?: string; section: string }[],
   classId: string,
+  locale: "bn" | "en" = "bn",
 ) {
   const c = classes.find((x) => x.id === classId);
-  return c ? `${c.name} (${c.section})` : "—";
+  if (!c) return "—";
+  const name = locale === "en" && c.nameEn ? c.nameEn : c.name;
+  return `${name} (${c.section})`;
 }
 
 /** Today's date (YYYY-MM-DD) in Asia/Dhaka, regardless of server timezone. */

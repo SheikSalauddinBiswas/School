@@ -40,7 +40,7 @@ export async function POST(req: Request) {
   const valid = Boolean(user?.isActive && passwordOk);
   if (!user || !valid) {
     const actor = user
-      ? { id: user.id, email: user.email, name: user.name, role: user.role }
+      ? { id: user.id, email: user.email, name: user.name, nameEn: user.nameEn, role: user.role }
       : null;
     await audit(actor, "LOGIN_FAILURE", "User", user?.id ?? null, email);
     const remaining = recordLoginFailure(email);
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
   }
   clearLoginFailures(email);
   const session = {
-    id: user.id, email: user.email, name: user.name, role: user.role,
+    id: user.id, email: user.email, name: user.name, nameEn: user.nameEn, role: user.role,
     tokenVersion: user.tokenVersion,
     mustChangePassword: user.mustChangePassword,
   };

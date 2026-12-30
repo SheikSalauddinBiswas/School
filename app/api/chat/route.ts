@@ -3,7 +3,9 @@ import { translator } from "@/lib/i18n";
 import { localizedSettings } from "@/lib/settings-i18n";
 import { localeFromRequest } from "@/lib/i18n-server";
 import { fail, ok, rateLimit } from "@/lib/api";
-import { getStore, isDemoMode } from "@/lib/store";
+import { isDemoMode } from "@/lib/store";
+import { loc, locField } from "@/lib/content-i18n";
+import { getCachedRawSettings, listCachedNotices } from "@/lib/public-data";
 import { z } from "zod";
 
 const schema = z.object({ message: z.string().trim().min(1).max(500) });
@@ -18,8 +20,7 @@ export async function POST(req: Request) {
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return fail(400, "invalid_input", t("প্রশ্ন লিখুন।"));
   const q = parsed.data.message.toLowerCase();
-  const store = await getStore();
-  const [rawSettings, notices] = await Promise.all([store.getSettings(), store.listNotices()]);
+  const [rawSettings, notices] = await Promise.all([getCachedRawSettings(), listCachedNotices()]);
   const settings = localizedSettings(rawSettings, locale);
   // Match both Bangla and English keywords, whatever the reply locale.
   const has = (...words: string[]) => words.some((w) => q.includes(w));
@@ -39,10 +40,10 @@ export async function POST(req: Request) {
     reply = t("পরীক্ষার রুটিন Academics পেজে আছে। রেজাল্ট ও GPA Student/Guardian Portal-এর Results অংশে মার্কশিটসহ দেখা যাবে।");
   } else if (has("নোটিস", "notice", "ছুটি", "holiday")) {
     reply = t("সর্বশেষ নোটিস: “{title}”। সব নোটিস /notices পেজে দেখুন।",
-      { title: notices[0]?.title ?? "—" });
+      { title: notices[0] ? locField(locale, notices[0], "title") : "—" });
   } else if (has("যোগাযোগ", "contact", "ফোন", "phone", "ঠিকানা", "address", "হটলাইন", "hotline")) {
     reply = t("ঠিকানা: {address}। হটলাইন: {phone}, ইমেইল: {email}।",
-      { address: settings.address, phone: settings.phone, email: settings.email });
+      { address: settings.address, phone: loc(locale, settings.phone), email: settings.email });
   } else if (has("লগইন", "login", "portal", "পাসওয়ার্ড", "password")) {
     reply = t("/login পেজ থেকে Student/Teacher/Guardian/Admin পোর্টালে ঢুকুন। Demo পরীক্ষার জন্য login পেজেই এক-ক্লিক demo অ্যাকাউন্ট আছে।");
   } else if (has("হ্যালো", "hello", "সালাম", "assalamu") || /\bhi\b/.test(q)) {
@@ -50,7 +51,7 @@ export async function POST(req: Request) {
       { school: settings.schoolName });
   } else {
     reply = t("দুঃখিত, এটা ঠিক বুঝতে পারিনি। ভর্তি, ফি, রুটিন, পরীক্ষা, নোটিস বা যোগাযোগ নিয়ে জিজ্ঞেস করুন — অথবা হটলাইনে কল করুন: {phone}।",
-      { phone: settings.phone });
+      { phone: loc(locale, settings.phone) });
   }
   return ok({ reply });
 }

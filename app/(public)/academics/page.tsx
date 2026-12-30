@@ -5,9 +5,9 @@ import { PrintButton } from "@/components/print-button";
 import { num } from "@/lib/format";
 import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
-import { getStore } from "@/lib/store";
+import { loc } from "@/lib/content-i18n";
+import { listCachedClasses, listCachedSubjects, listCachedTeacherCards } from "@/lib/public-data";
 
-export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = translator(await getLocale());
@@ -73,24 +73,20 @@ const EXAM_ROUTINE = [
 export default async function AcademicsPage() {
   const locale = await getLocale();
   const t = translator(locale);
-  const store = await getStore();
   const [classes, subjects, teachers] = await Promise.all([
-    store.listClasses(),
-    store.listSubjects(),
-    store.listTeachers(),
+    listCachedClasses(),
+    listCachedSubjects(),
+    listCachedTeacherCards(),
   ]);
-
-  const teacherNameById = new Map<string, string>();
-  await Promise.all(
-    teachers.map(async (teacher) => {
-      const user = await store.findUserById(teacher.userId);
-      if (user) teacherNameById.set(teacher.id, user.name);
-    }),
+  const teacherNameById = new Map(
+    teachers.map((teacher) => [
+      teacher.id, loc(locale, teacher.name, teacher.nameEn),
+    ]),
   );
 
   const sortedClasses = [...classes].sort((a, b) => a.level - b.level || a.section.localeCompare(b.section));
 
-  const teachingSubjects = routineSubjects(subjects);
+  const teachingSubjects = routineSubjects(subjects.map((s) => ({ name: loc(locale, s.name, s.nameEn), classLevel: s.classLevel })));
   const subjectGroups = Array.from(
     subjects.reduce((map, subject) => {
       const levels = map.get(subject.name) ?? new Set<number>();
@@ -107,7 +103,8 @@ export default async function AcademicsPage() {
             to: num(sorted[sorted.length - 1], locale),
           })
         : t("শ্রেণি {level}", { level: num(sorted[0], locale) });
-    return { name, label };
+    const en = subjects.find((s) => s.name === name)?.nameEn ?? "";
+    return { name: loc(locale, name, en), label };
   });
 
   return (
@@ -136,7 +133,7 @@ export default async function AcademicsPage() {
               <li key={classRoom.id} className="card p-5">
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="text-lg font-bold">
-                    {classRoom.name}{" "}
+                    {loc(locale, classRoom.name, classRoom.nameEn)}{" "}
                     <span className="muted">
                       {t("({section} শাখা)", { section: classRoom.section })}
                     </span>
@@ -148,7 +145,7 @@ export default async function AcademicsPage() {
                 <dl className="muted mt-3 space-y-1 text-sm font-semibold">
                   <div className="flex justify-between gap-3">
                     <dt>{t("কক্ষ নম্বর")}</dt>
-                    <dd className="text-[var(--text)]">{classRoom.room ?? "—"}</dd>
+                    <dd className="text-[var(--text)]">{classRoom.room ? loc(locale, classRoom.room) : "—"}</dd>
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt>{t("শ্রেণি শিক্ষক")}</dt>
@@ -226,7 +223,7 @@ export default async function AcademicsPage() {
                       <td key={day} className={isTiffin ? "muted font-semibold" : undefined}>
                         {isTiffin
                           ? t("টিফিন বিরতি")
-                          : t(teachingSubjects[(slot + dayIndex) % teachingSubjects.length])}
+                          : teachingSubjects[(slot + dayIndex) % teachingSubjects.length]}
                       </td>
                     ))}
                   </tr>
@@ -263,7 +260,7 @@ export default async function AcademicsPage() {
               {EXAM_ROUTINE.map((row) => (
                 <tr key={row.day}>
                   <th scope="row">{t(row.day)}</th>
-                  <td>{row.subject}</td>
+                  <td>{t(row.subject)}</td>
                   <td className="whitespace-nowrap">{t(row.time)}</td>
                 </tr>
               ))}

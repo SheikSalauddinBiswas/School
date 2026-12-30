@@ -66,6 +66,7 @@ model User {
   email        String   @unique
   passwordHash String
   name         String
+  nameEn       String  @default("")
   role         Role
   phone        String?
   avatarUrl    String?
@@ -89,6 +90,7 @@ model User {
 model ClassRoom {
   id             String   @id @default(cuid())
   name           String
+  nameEn       String  @default("")
   section        String
   level          Int
   room           String?
@@ -106,6 +108,7 @@ model ClassRoom {
 model Subject {
   id         String @id @default(cuid())
   name       String
+  nameEn     String @default("")
   code       String @unique
   classLevel Int
 
@@ -127,8 +130,10 @@ model Student {
   bloodGroup    String?
   dateOfBirth   DateTime?
   guardianName  String
+  guardianNameEn String @default("")
   guardianPhone String
   address       String?
+  addressEn    String  @default("")
   photoUrl      String?
   lastPromotedYear Int?
   createdAt     DateTime  @default(now())
@@ -154,7 +159,9 @@ model Teacher {
   userId      String   @unique
   employeeId  String   @unique
   designation String
+  designationEn String @default("")
   department  String
+  departmentEn String @default("")
   joiningDate DateTime
   createdAt   DateTime @default(now())
 
@@ -189,6 +196,7 @@ model Guardian {
   userId    String @unique
   studentId String
   relation  String
+  relationEn String @default("")
 
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
@@ -216,7 +224,9 @@ model Attendance {
 model Exam {
   id    String @id @default(cuid())
   name  String
+  nameEn String @default("")
   term  String
+  termEn String @default("")
   year  Int
 
   results Result[]
@@ -285,12 +295,16 @@ model Admission {
   id              String          @id @default(cuid())
   trackingId      String          @unique
   applicantName   String
+  applicantNameEn String @default("")
   classApplied    String
+  classAppliedEn String @default("")
   guardianName    String
+  guardianNameEn String @default("")
   guardianPhone   String
   email           String
   dateOfBirth     DateTime?
   previousSchool  String?
+  previousSchoolEn String @default("")
   previousResult  String?
   photoName       String?
   paymentStatus   PaymentStatus   @default(PENDING)
@@ -306,7 +320,9 @@ model Admission {
 model Notice {
   id          String         @id @default(cuid())
   title       String
+  titleEn     String         @default("")
   body        String
+  bodyEn      String         @default("")
   category    NoticeCategory @default(GENERAL)
   pinned      Boolean        @default(false)
   fileName    String?
@@ -319,7 +335,9 @@ model Notice {
 model GalleryItem {
   id       String @id @default(cuid())
   title    String
+  titleEn   String @default("")
   album    String
+  albumEn   String @default("")
   imageUrl String
   kind     String @default("image")
 
@@ -329,9 +347,12 @@ model GalleryItem {
 model Event {
   id          String   @id @default(cuid())
   title       String
+  titleEn     String   @default("")
   description String
+  descriptionEn String @default("")
   startsAt    DateTime
   location    String
+  locationEn  String   @default("")
 
   @@index([startsAt])
 }
@@ -339,7 +360,9 @@ model Event {
 model Assignment {
   id           String   @id @default(cuid())
   title        String
+  titleEn       String   @default("")
   description  String
+  descriptionEn String   @default("")
   classId      String
   subjectId    String
   teacherId    String
@@ -360,7 +383,9 @@ model Submission {
   assignmentId String
   studentId    String
   content      String
+  contentEn    String   @default("")
   feedback     String?
+  feedbackEn   String   @default("")
   grade        String?
   submittedAt  DateTime @default(now())
 
@@ -375,6 +400,7 @@ model LibraryLoan {
   id         String    @id @default(cuid())
   studentId  String
   bookTitle  String
+  bookTitleEn String   @default("")
   borrowedAt DateTime  @default(now())
   dueAt      DateTime
   returnedAt DateTime?
@@ -391,6 +417,7 @@ model LeaveRequest {
   fromDate  DateTime
   toDate    DateTime
   reason    String
+  reasonEn  String      @default("")
   status    LeaveStatus @default(PENDING)
   createdAt DateTime    @default(now())
 
@@ -416,10 +443,13 @@ model ProfileChangeRequest {
 model Message {
   id        String   @id @default(cuid())
   name      String
+  nameEn    String   @default("")
   email     String
   phone     String?
   subject   String
+  subjectEn String   @default("")
   body      String
+  bodyEn    String   @default("")
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
 
@@ -430,7 +460,9 @@ model Notification {
   id        String   @id @default(cuid())
   userId    String
   title     String
+  titleEn   String   @default("")
   body      String
+  bodyEn    String   @default("")
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
 
@@ -443,10 +475,12 @@ model AuditLog {
   id        String   @id @default(cuid())
   actorId   String?
   actorName String
+  actorNameEn String   @default("")
   action    String
   entity    String
   entityId  String?
   detail    String
+  detailEn  String   @default("")
   createdAt DateTime @default(now())
 
   actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)

@@ -32,71 +32,233 @@ export function MagneticLink({ href, children, primary }: {
   );
 }
 
-export function HeroVisual({ mark = "CM", stats = [] }: {
+/**
+ * Hero slider: the glass campus card slides between highlights
+ * (digital campus stats, admission, results portal, smart attendance,
+ * library/events). Auto-advances, pauses on hover/touch/focus, when
+ * the tab is hidden or the hero is off-screen; swipe/drag, dots,
+ * prev/next and keyboard arrows all work. Transform-only animation,
+ * fixed height (no layout shift), reduced-motion disables auto-play.
+ */
+export function HeroVisual({ mark = "CM", stats = [], admissionOpen = true }: {
   mark?: string;
   stats?: { label: string; value: string }[];
+  admissionOpen?: boolean;
 }) {
   const t = useT();
-  const ref = useRef<HTMLDivElement>(null);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const locale = useLocale();
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [dragX, setDragX] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const touchX = useRef<number | null>(null);
+
+  const slides = [
+    {
+      icon: mark, isMark: true,
+      title: "Digital Campus",
+      text: t("শিক্ষার্থী · শিক্ষক · অভিভাবক · অ্যাডমিন"),
+      href: "/login", cta: t("পোর্টালে ঢুকুন"),
+      bg: "linear-gradient(140deg, rgba(2,132,199,.20), rgba(79,70,229,.20) 55%, rgba(5,150,105,.20))",
+    },
+    {
+      icon: "✎", isMark: false,
+      title: admissionOpen ? t("ভর্তি চলছে — অনলাইনে আবেদন") : t("ভর্তি বন্ধ"),
+      text: t("ছয়টি সহজ ধাপে আবেদন করুন, ট্র্যাকিং আইডি দিয়ে অবস্থা জানুন।"),
+      href: "/admission", cta: t("এখনই আবেদন করুন"),
+      bg: "linear-gradient(140deg, rgba(5,150,105,.22), rgba(2,132,199,.18) 60%, rgba(79,70,229,.16))",
+    },
+    {
+      icon: "▤", isMark: false,
+      title: t("রেজাল্ট ও মার্কশিট পোর্টালে"),
+      text: t("GPA, মার্কশিট ও ফি রসিদ — শিক্ষার্থী ও অভিভাবক পোর্টালে সব একসঙ্গে।"),
+      href: "/login", cta: t("পোর্টালে ঢুকুন"),
+      bg: "linear-gradient(140deg, rgba(79,70,229,.22), rgba(2,132,199,.18) 60%, rgba(5,150,105,.16))",
+    },
+    {
+      icon: "◉", isMark: false,
+      title: t("স্মার্ট উপস্থিতি, সঙ্গে সঙ্গে খবর"),
+      text: t("ডিজিটাল উপস্থিতি নেওয়ার সঙ্গে সঙ্গে অভিভাবকের কাছে পৌঁছে যায় তথ্য।"),
+      href: "/about", cta: t("প্রতিষ্ঠান সম্পর্কে জানুন"),
+      bg: "linear-gradient(140deg, rgba(2,132,199,.22), rgba(5,150,105,.18) 60%, rgba(79,70,229,.16))",
+    },
+    {
+      icon: "▦", isMark: false,
+      title: t("লাইব্রেরি, ক্লাব ও ইভেন্ট"),
+      text: t("বিজ্ঞান মেলা, রোবোটিক্স ক্লাব, খেলাধুলা আর সমৃদ্ধ লাইব্রেরি — ক্যাম্পাসজুড়ে প্রাণ।"),
+      href: "/gallery", cta: t("গ্যালারি দেখুন"),
+      bg: "linear-gradient(140deg, rgba(217,119,6,.20), rgba(79,70,229,.18) 60%, rgba(2,132,199,.16))",
+    },
+  ];
+  const count = slides.length;
+  const go = (next: number) => setIndex(((next % count) + count) % count);
+
+  useEffect(() => {
+    if (paused) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let visible = true;
+    const root = rootRef.current;
+    const observer = root && "IntersectionObserver" in window
+      ? new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }, { threshold: 0.25 })
+      : null;
+    if (root && observer) observer.observe(root);
+    const timer = window.setInterval(() => {
+      if (document.hidden || !visible) return;
+      setIndex((i) => (i + 1) % count);
+    }, 4500);
+    return () => { window.clearInterval(timer); observer?.disconnect(); };
+  }, [paused, count]);
+
   return (
     <div
-      ref={ref}
-      className="relative min-h-[380px] sm:min-h-[320px]"
-      onMouseMove={(e) => {
-        const r = ref.current?.getBoundingClientRect();
-        if (!r) return;
-        setTilt({
-          x: ((e.clientX - r.left) / r.width - 0.5) * 14,
-          y: ((e.clientY - r.top) / r.height - 0.5) * -12,
-        });
+      ref={rootRef}
+      role="region"
+      aria-roledescription="carousel"
+      aria-label={t("হিরো স্লাইডার")}
+      tabIndex={0}
+      className="hero-slider relative outline-none"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      onTouchStart={() => setPaused(true)}
+      onTouchEnd={() => setPaused(false)}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight") { e.preventDefault(); go(index + 1); }
+        if (e.key === "ArrowLeft") { e.preventDefault(); go(index - 1); }
       }}
-      onMouseLeave={() => setTilt({ x: 0, y: 0 })}
-      aria-hidden
     >
-      <div className="hero-float absolute inset-x-4 top-6">
       <div
-        className="card p-6"
-        style={{
-          transform: `perspective(900px) rotateY(${tilt.x}deg) rotateX(${tilt.y}deg)`,
-          transition: "transform .25s ease-out",
-          background: "linear-gradient(140deg, rgba(2,132,199,.18), rgba(79,70,229,.18) 55%, rgba(5,150,105,.18))",
+        className="overflow-hidden rounded-[24px]"
+        style={{ touchAction: "pan-y" }}
+        onPointerDown={(e) => { touchX.current = e.clientX; }}
+        onPointerMove={(e) => {
+          if (touchX.current !== null) setDragX(e.clientX - touchX.current);
         }}
+        onPointerUp={() => {
+          if (dragX <= -40) go(index + 1);
+          else if (dragX >= 40) go(index - 1);
+          touchX.current = null; setDragX(0);
+        }}
+        onPointerCancel={() => { touchX.current = null; setDragX(0); }}
       >
-        <div className="flex items-center gap-4">
-          <div className="grid place-items-center rounded-3xl text-white font-bold text-2xl"
-            style={{ width: 72, height: 72, background: "var(--grad)", fontFamily: "var(--font-en)" }}>
-            {mark}
-          </div>
-          <div>
-            <div className="font-bold text-lg">Digital Campus</div>
-            <div className="muted text-sm">Student · Teacher · Guardian · Admin</div>
-          </div>
-        </div>
-        <div className="grid grid-cols-3 gap-3 mt-6 text-center">
-          {stats.map((stat) => (
-            <div key={stat.label} className="rounded-2xl p-3" style={{ background: "var(--chip)" }}>
-              <div className="font-bold text-lg">{stat.value}</div>
-              <div className="muted text-xs font-semibold">{t(stat.label)}</div>
+        <div
+          className="flex"
+          style={{
+            transform: `translateX(calc(${-index * 100}% + ${dragX}px))`,
+            transition: dragX === 0 ? "transform .55s cubic-bezier(.22,.8,.3,1)" : "none",
+            willChange: "transform",
+          }}
+        >
+          {slides.map((slide, i) => (
+            <div
+              key={slide.title}
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`${num(i + 1, locale)} / ${num(count, locale)}`}
+              aria-hidden={i !== index}
+              className="w-full shrink-0"
+            >
+              <div
+                className="card flex h-[330px] flex-col p-6 sm:h-[310px]"
+                style={{ background: slide.bg }}
+              >
+                <div className="flex items-center gap-4">
+                  <div
+                    className="grid shrink-0 place-items-center rounded-3xl text-2xl font-bold text-white"
+                    style={{
+                      width: 72, height: 72, background: "var(--grad)",
+                      fontFamily: slide.isMark ? "var(--font-en)" : undefined,
+                    }}
+                    aria-hidden="true"
+                  >
+                    {slide.icon}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-lg font-bold leading-snug">{slide.title}</div>
+                    <div className="muted mt-1 text-sm leading-snug">{slide.text}</div>
+                  </div>
+                </div>
+                {i === 0 ? (
+                  <>
+                    <div className="mt-6 grid grid-cols-3 gap-3 text-center">
+                      {stats.map((stat) => (
+                        <div key={stat.label} className="rounded-2xl p-3" style={{ background: "var(--chip)" }}>
+                          <div className="text-lg font-bold">{stat.value}</div>
+                          <div className="muted text-xs font-semibold">{t(stat.label)}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-5 space-y-2" aria-hidden="true">
+                      {[92, 78, 86].map((w, bar) => (
+                        <div key={bar} className="h-2.5 rounded-full" style={{ background: "var(--chip)" }}>
+                          <div className="h-2.5 rounded-full" style={{ width: `${w}%`, background: "var(--grad)" }} />
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="mt-auto">
+                    <Link
+                      href={slide.href}
+                      prefetch={true}
+                      tabIndex={i === index ? 0 : -1}
+                      className="btn btn-primary btn-sm"
+                      style={{ minHeight: 44 }}
+                    >
+                      {slide.cta}
+                    </Link>
+                  </div>
+                )}
+              </div>
             </div>
           ))}
         </div>
-        <div className="mt-5 space-y-2">
-          {[92, 78, 86].map((w, i) => (
-            <div key={i} className="h-2.5 rounded-full" style={{ background: "var(--chip)" }}>
-              <div className="h-2.5 rounded-full" style={{ width: `${w}%`, background: "var(--grad)" }} />
-            </div>
+      </div>
+
+      <div className="mt-3 flex items-center justify-between gap-3 px-1">
+        <button
+          type="button"
+          className="icon-btn hero-slider-btn"
+          style={{ width: 44, height: 44 }}
+          aria-label={t("আগের স্লাইড")}
+          onClick={() => go(index - 1)}
+        >
+          <span aria-hidden="true">‹</span>
+        </button>
+        <div className="flex items-center gap-1" role="tablist" aria-label={t("হিরো স্লাইডার")}>
+          {slides.map((slide, i) => (
+            <button
+              key={slide.title}
+              type="button"
+              role="tab"
+              aria-selected={i === index}
+              aria-label={t("স্লাইড {n}", { n: num(i + 1, locale) })}
+              onClick={() => go(i)}
+              className="grid place-items-center"
+              style={{ width: 44, height: 44 }}
+            >
+              <span
+                aria-hidden="true"
+                className="block rounded-full"
+                style={{
+                  width: i === index ? 26 : 9, height: 9,
+                  background: i === index ? "var(--grad)" : "var(--border)",
+                  transition: "width .35s ease, background .35s ease",
+                }}
+              />
+            </button>
           ))}
         </div>
-      </div>
-      </div>
-      <div className="card px-4 py-3 absolute -bottom-2 left-0 font-bold text-sm"
-        style={{ transform: `translate(${tilt.x * -0.7}px, ${tilt.y * 0.7}px)`, transition: "transform .25s" }}>
-        {t("ডিজিটাল ক্যাম্পাস")}
-      </div>
-      <div className="card px-4 py-3 absolute top-0 right-0 font-bold text-sm"
-        style={{ transform: `translate(${tilt.x * 0.8}px, ${tilt.y * -0.8}px)`, transition: "transform .25s" }}>
-        {t("Ctrl + K — স্মার্ট সার্চ")}
+        <button
+          type="button"
+          className="icon-btn hero-slider-btn"
+          style={{ width: 44, height: 44 }}
+          aria-label={t("পরের স্লাইড")}
+          onClick={() => go(index + 1)}
+        >
+          <span aria-hidden="true">›</span>
+        </button>
       </div>
     </div>
   );

@@ -6,11 +6,10 @@ import { getSettings } from "@/lib/data";
 import { bnDate, initials, num, taka } from "@/lib/format";
 import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
-import { overallGpa } from "@/lib/grades";
-import { getStore } from "@/lib/store";
+import { loc, locField } from "@/lib/content-i18n";
+import { listCachedEvents, listCachedNotices, listCachedTopStudents } from "@/lib/public-data";
 import type { NoticeCategory } from "@/lib/types";
 
-export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = translator(await getLocale());
@@ -61,13 +60,11 @@ const MILESTONES = [
 export default async function HomePage() {
   const locale = await getLocale();
   const t = translator(locale);
-  const store = await getStore();
-  const [settings, notices, events, students, classes] = await Promise.all([
+  const [settings, notices, events, topStudents] = await Promise.all([
     getSettings(),
-    store.listNotices(),
-    store.listEvents(),
-    store.listStudents(),
-    store.listClasses(),
+    listCachedNotices(),
+    listCachedEvents(),
+    listCachedTopStudents(),
   ]);
 
   const sortedNotices = [...notices].sort((a, b) => {
@@ -83,35 +80,6 @@ export default async function HomePage() {
     .filter((event) => new Date(event.startsAt).getTime() >= Date.now() - 86400000)
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const nextEvent = upcomingEvents[0];
-
-  // Top students by overall GPA across ALL students; an exam only counts
-  // toward the ranking when it has at least 4 subject results.
-  const topStudents = (
-    await Promise.all(
-      students.map(async (student) => {
-        const [results, user] = await Promise.all([
-          store.listResultsByStudent(student.id),
-          store.findUserById(student.userId),
-        ]);
-        const examIds = Array.from(new Set(results.map((r) => r.examId)));
-        const gpas = examIds
-          .map((examId) => results.filter((r) => r.examId === examId))
-          .filter((rows) => rows.length >= 4)
-          .map((rows) => overallGpa(rows));
-        const gpa = gpas.length ? Math.max(...gpas) : 0;
-        const classRoom = classes.find((c) => c.id === student.classId);
-        return {
-          id: student.id,
-          name: user?.name ?? t("শিক্ষার্থী"),
-          gpa,
-          classLabel: classRoom ? `${classRoom.name} (${classRoom.section})` : student.section,
-        };
-      }),
-    )
-  )
-    .filter((s) => s.gpa > 0)
-    .sort((a, b) => b.gpa - a.gpa)
-    .slice(0, 3);
 
   return (
     <div className="space-y-14">
@@ -138,6 +106,7 @@ export default async function HomePage() {
           </p>
         </div>
         <HeroVisual
+          admissionOpen={settings.admissionOpen}
           mark={monogram(settings.schoolName)}
           stats={[
             { label: t("শিক্ষার্থী"), value: num(settings.statsStudents, locale) },
@@ -168,9 +137,9 @@ export default async function HomePage() {
           <div className="muted text-sm font-semibold">{t("পরবর্তী ইভেন্ট")}</div>
           {nextEvent ? (
             <div className="mt-1">
-              <Countdown targetISO={nextEvent.startsAt} title={nextEvent.title} />
+              <Countdown targetISO={nextEvent.startsAt} title={locField(locale, nextEvent, "title")} />
               <div className="muted mt-1 text-sm">
-                {bnDate(nextEvent.startsAt, locale)} · {nextEvent.location}
+                {bnDate(nextEvent.startsAt, locale)} · {locField(locale, nextEvent, "location")}
               </div>
             </div>
           ) : (
@@ -183,9 +152,9 @@ export default async function HomePage() {
           {latestNotice ? (
             <>
               <Link href={`/notices/${latestNotice.id}`} className="mt-1 block text-lg font-bold">
-                {latestNotice.title}
+                {locField(locale, latestNotice, "title")}
               </Link>
-              <p className="muted mt-1 line-clamp-2 text-sm">{latestNotice.body}</p>
+              <p className="muted mt-1 line-clamp-2 text-sm">{locField(locale, latestNotice, "body")}</p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Badge tone="blue">{t(CATEGORY_LABEL[latestNotice.category])}</Badge>
                 <span className="muted text-sm">{bnDate(latestNotice.publishedAt, locale)}</span>
@@ -284,8 +253,8 @@ export default async function HomePage() {
                     {notice.pinned ? <Badge tone="amber">{t("📌 পিন করা")}</Badge> : null}
                     <span className="muted ml-auto text-sm">{bnDate(notice.publishedAt, locale)}</span>
                   </div>
-                  <h3 className="mt-3 text-lg font-bold">{notice.title}</h3>
-                  <p className="muted mt-2 line-clamp-3 text-sm">{notice.body}</p>
+                  <h3 className="mt-3 text-lg font-bold">{locField(locale, notice, "title")}</h3>
+                  <p className="muted mt-2 line-clamp-3 text-sm">{locField(locale, notice, "body")}</p>
                   <span className="mt-4 inline-block font-bold" style={{ color: "#4f46e5" }}>
                     {t("বিস্তারিত পড়ুন →")}
                   </span>
@@ -313,12 +282,12 @@ export default async function HomePage() {
                   className="mx-auto mt-4 grid place-items-center rounded-[26px] text-xl font-bold text-white"
                   style={{ width: 76, height: 76, background: "var(--grad)" }}
                 >
-                  {initials(student.name)}
+                  {initials(loc(locale, student.name, student.nameEn))}
                 </span>
-                <h3 className="mt-4 text-lg font-bold">{student.name}</h3>
-                <p className="muted text-sm font-semibold">{student.classLabel}</p>
+                <h3 className="mt-4 text-lg font-bold">{loc(locale, student.name, student.nameEn) || t("শিক্ষার্থী")}</h3>
+                <p className="muted text-sm font-semibold">{loc(locale, student.className, student.classNameEn)} ({student.section})</p>
                 <div className="mt-3">
-                  <Badge tone="green">GPA {student.gpa.toFixed(2)}</Badge>
+                  <Badge tone="green">GPA {student.gpa.toLocaleString(locale === "en" ? "en-GB" : "bn-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</Badge>
                 </div>
               </li>
             ))}
@@ -343,9 +312,9 @@ export default async function HomePage() {
             {upcomingEvents.slice(0, 6).map((event) => (
               <li key={event.id} className="card p-5">
                 <Badge tone="green">{bnDate(event.startsAt, locale)}</Badge>
-                <h3 className="mt-3 text-lg font-bold">{event.title}</h3>
-                <p className="muted mt-2 text-sm">{event.description}</p>
-                <p className="muted mt-3 text-sm font-semibold">📍 {event.location}</p>
+                <h3 className="mt-3 text-lg font-bold">{locField(locale, event, "title")}</h3>
+                <p className="muted mt-2 text-sm">{locField(locale, event, "description")}</p>
+                <p className="muted mt-3 text-sm font-semibold">📍 {locField(locale, event, "location")}</p>
               </li>
             ))}
           </ul>

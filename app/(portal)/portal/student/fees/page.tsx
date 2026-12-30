@@ -8,6 +8,7 @@ import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
 import { NoProfile, SectionCard, yearText } from "../../_shared";
+import { loc } from "@/lib/content-i18n";
 
 export default async function StudentFeesPage() {
   const session = await getSession();
@@ -34,7 +35,7 @@ export default async function StudentFeesPage() {
       <PageHead
         title={t("আমার ফি")}
         sub={t("{name} · {code} — বকেয়া থাকলে এখান থেকেই পরিশোধ করুন।", {
-          name: session.name, code: student.studentCode,
+          name: loc(locale, session.name, session.nameEn), code: student.studentCode,
         })}
       />
 
@@ -88,13 +89,13 @@ export default async function StudentFeesPage() {
                 {isDue ? (
                   <FeePayForm
                     invoice={inv}
-                    studentName={session.name}
+                    studentName={loc(locale, session.name, session.nameEn)}
                     schoolName={settings.schoolName}
                   />
                 ) : inv.status === "PAID" ? (
                   <PaidReceiptButton
                     invoice={inv}
-                    studentName={session.name}
+                    studentName={loc(locale, session.name, session.nameEn)}
                     schoolName={settings.schoolName}
                   />
                 ) : null}

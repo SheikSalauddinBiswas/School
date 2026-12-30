@@ -4,9 +4,9 @@ import { PageHead } from "@/components/ui";
 import { getSettings } from "@/lib/data";
 import { translator } from "@/lib/i18n";
 import { localizeDigits } from "@/lib/settings-i18n";
+import { loc } from "@/lib/content-i18n";
 import { getLocale } from "@/lib/i18n-server";
 
-export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = translator(await getLocale());
@@ -17,7 +17,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ContactPage() {
-  const t = translator(await getLocale());
+  const locale = await getLocale();
+  const t = translator(locale);
   const settings = await getSettings();
   const telHref = `tel:${localizeDigits(settings.phone, "en").replace(/[^+\d]/g, "")}`;
 
@@ -31,7 +32,7 @@ export default async function ContactPage() {
     {
       icon: "📞",
       title: "ফোন / হটলাইন",
-      lines: [settings.phone, "রবিবার–বৃহস্পতিবার, সকাল ৯টা – বিকেল ৪টা"],
+      lines: [loc(locale, settings.phone), "রবিবার–বৃহস্পতিবার, সকাল ৯টা – বিকেল ৪টা"],
       action: { href: telHref, label: "এখনই কল করুন" },
     },
     {
@@ -120,7 +121,7 @@ export default async function ContactPage() {
             <p className="muted mx-auto mt-16 max-w-md text-center text-sm">
               {t(
                 "কলেজ রোডের প্রধান ফটক দিয়ে প্রবেশ করুন। অভিভাবকদের জন্য অফিস কক্ষ মূল ভবনের নিচতলায়। দিকনির্দেশনার জন্য হটলাইনে কল করুন: {phone}",
-                { phone: settings.phone },
+                { phone: loc(locale, settings.phone) },
               )}
             </p>
           </div>

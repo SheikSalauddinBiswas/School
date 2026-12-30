@@ -38,7 +38,7 @@ export async function POST(req: Request) {
   try {
     const leave = await store.createLeave({
       id: uid("lev"), userId: auth.user.id, role: auth.user.role,
-      ...parsed.data, status: "PENDING", createdAt: new Date().toISOString(),
+      ...parsed.data, reasonEn: "", status: "PENDING", createdAt: new Date().toISOString(),
     });
     await audit(auth.user, "CREATE", "LeaveRequest", leave.id, parsed.data.reason);
     return ok({ leave }, 201);

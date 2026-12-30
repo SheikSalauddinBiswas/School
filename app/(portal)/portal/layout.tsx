@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { Dock, LogoutButton, ThemeToggle } from "@/components/chrome";
 import {
-  Chatbot, CommandPalette, Dock, LogoutButton, ThemeToggle,
-} from "@/components/chrome";
-import { PasswordChangeBanner, PortalTabs } from "@/components/forms-portal";
+  LazyChatbot, LazyCommandPalette, LazyPasswordChangeBanner,
+} from "@/components/lazy-chrome";
+import { PortalTabs } from "@/components/portal-chrome";
+import { loc } from "@/lib/content-i18n";
 import { LanguageToggle } from "@/components/locale";
 import { getSession } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
@@ -47,11 +49,13 @@ const tabsByRole: Record<Role, { href: string; label: string }[]> = {
 export default async function PortalLayout({ children }: { children: ReactNode }) {
   const session = await getSession();
   if (!session) redirect("/login?next=/portal");
-  const locale = await getLocale();
+  const [locale, settings, me] = await Promise.all([
+    getLocale(),
+    getSettings(),
+    getStore().then((store) => store.findUserById(session.id)).catch(() => null),
+  ]);
   const t = translator(locale);
-  const settings = await getSettings();
   const mode = storeMode();
-  const me = await (await getStore()).findUserById(session.id).catch(() => null);
   const mustChangePassword = Boolean(
     (me as { mustChangePassword?: boolean } | null)?.mustChangePassword,
   );
@@ -75,7 +79,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
                   {settings.schoolName}
                 </span>
                 <span className="muted block text-xs leading-tight">
-                  {t("{role} পোর্টাল · {name}", { role: roleLabel(session.role, locale), name: session.name })}
+                  {t("{role} পোর্টাল · {name}", { role: roleLabel(session.role, locale), name: loc(locale, session.name, session.nameEn) })}
                 </span>
               </span>
             </Link>
@@ -88,7 +92,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
               {mode === "database" ? t("☁ ক্লাউড সংযুক্ত") : t("📱 ডেমো মোড")}
             </span>
             <span className="badge badge-blue">{roleLabel(session.role, locale)}</span>
-            <CommandPalette />
+            <LazyCommandPalette />
             <LanguageToggle />
             <ThemeToggle />
             <LogoutButton />
@@ -102,12 +106,12 @@ export default async function PortalLayout({ children }: { children: ReactNode }
       </header>
 
       <main className="mx-auto w-full max-w-6xl px-4 py-6 pb-32 md:pb-12 flex-1">
-        {mustChangePassword ? <PasswordChangeBanner /> : null}
+        {mustChangePassword ? <LazyPasswordChangeBanner /> : null}
         {children}
       </main>
 
       <Dock />
-      <Chatbot schoolName={settings.schoolName} />
+      <LazyChatbot schoolName={settings.schoolName} />
     </div>
   );
 }

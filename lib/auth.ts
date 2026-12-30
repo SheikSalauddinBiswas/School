@@ -1,4 +1,5 @@
 import { SignJWT, jwtVerify } from "jose";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { isDemoMode } from "./env";
 import type { Role, SessionUser } from "./types";
@@ -31,6 +32,7 @@ export async function createSessionToken(user: SessionUser): Promise<string> {
   return new SignJWT({
     email: user.email,
     name: user.name,
+    nameEn: user.nameEn ?? "",
     role: user.role,
     tv: user.tokenVersion ?? 0,
     mustChangePassword: Boolean(user.mustChangePassword),
@@ -51,6 +53,7 @@ export async function verifySessionToken(token: string): Promise<SessionUser | n
       id: payload.sub,
       email: String(payload.email ?? ""),
       name: String(payload.name ?? ""),
+      nameEn: String(payload.nameEn ?? ""),
       role: payload.role as Role,
       tokenVersion: typeof payload.tv === "number" ? payload.tv : 0,
       mustChangePassword: payload.mustChangePassword === true,
@@ -77,12 +80,12 @@ export async function clearSessionCookie() {
   jar.set(SESSION_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
 }
 
-export async function getSession(): Promise<SessionUser | null> {
+export const getSession = cache(async (): Promise<SessionUser | null> => {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
   return verifySessionToken(token);
-}
+});
 
 /**
  * Crypto-random temporary password (>= 12 chars, mixed classes).

@@ -4,6 +4,7 @@ import { audit, fail, handleStoreError, ok, requireUser } from "@/lib/api";
 import { getStore, uid } from "@/lib/store";
 import { eventSchema, gallerySchema, noticeSchema, settingsSchema, validationMessage } from "@/lib/validation";
 import { z } from "zod";
+import { invalidatePublic, PUBLIC_TAGS } from "@/lib/cache-invalidate";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,7 @@ export async function POST(req: Request) {
         publishedAt: new Date().toISOString(),
       });
       await audit(auth.user, "CREATE", "Notice", notice.id, notice.title);
+      invalidatePublic(PUBLIC_TAGS.notices);
       return ok({ notice }, 201);
     }
     if (head.data.kind === "gallery") {
@@ -47,6 +49,7 @@ export async function POST(req: Request) {
       validationMessage(parsed.error, locale) ?? t("গ্যালারির তথ্য ঠিকভাবে দিন।"));
       const item = await store.createGalleryItem({ id: uid("gal"), ...parsed.data, kind: "image" });
       await audit(auth.user, "CREATE", "GalleryItem", item.id, item.title);
+      invalidatePublic(PUBLIC_TAGS.gallery);
       return ok({ item }, 201);
     }
     if (head.data.kind === "event") {
@@ -55,6 +58,7 @@ export async function POST(req: Request) {
       validationMessage(parsed.error, locale) ?? t("ইভেন্টের তথ্য ঠিকভাবে দিন।"));
       const event = await store.createEvent({ id: uid("evt"), ...parsed.data });
       await audit(auth.user, "CREATE", "Event", event.id, event.title);
+      invalidatePublic(PUBLIC_TAGS.events);
       return ok({ event }, 201);
     }
     const parsed = settingsSchema.safeParse(raw);
@@ -62,6 +66,7 @@ export async function POST(req: Request) {
       validationMessage(parsed.error, locale) ?? t("সেটিংস ঠিকভাবে দিন।"));
     const settings = await store.updateSettings(parsed.data);
     await audit(auth.user, "UPDATE", "SiteSettings", "main", Object.keys(parsed.data).join(", "));
+    invalidatePublic(PUBLIC_TAGS.settings);
     return ok({ settings });
   } catch (e) {
     return handleStoreError(e, req);
@@ -95,6 +100,7 @@ export async function DELETE(req: Request) {
     const entity = kind === "notice" ? "Notice"
       : kind === "gallery" ? "GalleryItem" : "Event";
     await audit(auth.user, "DELETE", entity, id, "");
+    invalidatePublic(PUBLIC_TAGS.notices, PUBLIC_TAGS.gallery, PUBLIC_TAGS.events);
     return ok({ deleted: true });
   } catch (e) {
     return handleStoreError(e, req);

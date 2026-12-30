@@ -10,6 +10,7 @@ import { bnDate, monthName, num, taka } from "@/lib/format";
 import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
+import { loc, locField, locName } from "@/lib/content-i18n";
 import {
   LeaveList, NoProfile, NoticeList, NotificationList, SectionCard,
   dateTimeText, gpaText, isLateSubmission, requireRole, subjectName, yearText,
@@ -53,7 +54,7 @@ export default async function GuardianDashboardPage() {
   );
   const submissionOf = (assignmentId: string) =>
     bundle.submissions.find((x) => x.assignmentId === assignmentId);
-  const childName = childUser?.name ?? t("আপনার সন্তান");
+  const childName = childUser ? locName(locale, childUser) : t("আপনার সন্তান");
   const latest = bundle.byExam[bundle.byExam.length - 1];
   const invoices = [...bundle.invoices].sort(
     (a, b) => b.year - a.year || b.month - a.month,
@@ -62,10 +63,10 @@ export default async function GuardianDashboardPage() {
   return (
     <div>
       <PageHead
-        title={t("আসসালামু আলাইকুম, {name}", { name: session.name })}
+        title={t("আসসালামু আলাইকুম, {name}", { name: loc(locale, session.name, session.nameEn) })}
         sub={t("{child}-এর অভিভাবক ({relation}) · {class} · রোল {roll} · {code}", {
-          child: childName, relation: t(guardian.relation),
-          class: classLabel(bundle.classes, student.classId),
+          child: childName, relation: locField(locale, guardian, "relation"),
+          class: classLabel(bundle.classes, student.classId, locale),
           roll: num(student.rollNo, locale), code: student.studentCode,
         })}
       />
@@ -93,14 +94,14 @@ export default async function GuardianDashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
         <StatCard label={t("সন্তান")} value={childName}
           hint={t("{class} · রোল {roll}", {
-            class: classLabel(bundle.classes, student.classId),
+            class: classLabel(bundle.classes, student.classId, locale),
             roll: num(student.rollNo, locale),
           })} />
         <StatCard label={t("উপস্থিতির হার")} value={`${num(bundle.attendancePct, locale)}%`}
           hint={t("{n} দিনের রেকর্ড", { n: num(bundle.attendance.length, locale) })} />
         <StatCard label={t("সর্বশেষ GPA")}
           value={latest ? gpaText(latest.gpa, locale) : "—"}
-          hint={latest ? latest.exam.name : t("এখনো রেজাল্ট প্রকাশিত হয়নি")} />
+          hint={latest ? locField(locale, latest.exam, "name") : t("এখনো রেজাল্ট প্রকাশিত হয়নি")} />
         <StatCard label={t("বকেয়া ফি")} value={taka(bundle.dueTotal, locale)}
           hint={bundle.due.length
             ? t("{n}টি ইনভয়েস বাকি", { n: num(bundle.due.length, locale) })
@@ -123,7 +124,7 @@ export default async function GuardianDashboardPage() {
           {latest ? (
             <>
               <p className="muted text-sm mb-3">
-                {latest.exam.name} — GPA{" "}
+                {locField(locale, latest.exam, "name")} — GPA{" "}
                 <strong>{gpaText(latest.gpa, locale)}</strong>
               </p>
               <div className="table-wrap">
@@ -134,7 +135,7 @@ export default async function GuardianDashboardPage() {
                   <tbody>
                     {latest.rows.map((r) => (
                       <tr key={r.id}>
-                        <td>{subjectName(bundle.subjects, r.subjectId)}</td>
+                        <td>{subjectName(bundle.subjects, r.subjectId, locale)}</td>
                         <td>{num(r.marks, locale)}</td>
                         <td><span className="badge badge-blue">{r.grade}</span></td>
                       </tr>
@@ -146,7 +147,7 @@ export default async function GuardianDashboardPage() {
                 <p className="muted text-sm mt-3">
                   {t("আগের পরীক্ষা:")}{" "}
                   {bundle.byExam.slice(0, -1)
-                    .map((x) => `${x.exam.name} GPA ${gpaText(x.gpa, locale)}`)
+                    .map((x) => `${locField(locale, x.exam, "name")} GPA ${gpaText(x.gpa, locale)}`)
                     .join(" · ")}
                 </p>
               ) : null}
@@ -219,9 +220,9 @@ export default async function GuardianDashboardPage() {
                   <li key={a.id} className="rounded-2xl p-4"
                     style={{ background: "var(--chip)" }}>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold break-words">{a.title}</span>
+                      <span className="font-bold break-words">{locField(locale, a, "title")}</span>
                       <span className="badge badge-blue">
-                        {subjectName(bundle.subjects, a.subjectId)}
+                        {subjectName(bundle.subjects, a.subjectId, locale)}
                       </span>
                       {sub ? (
                         <span className="badge badge-green">{t("জমা দেওয়া হয়েছে")}</span>
@@ -247,7 +248,7 @@ export default async function GuardianDashboardPage() {
                     </div>
                     {sub?.feedback ? (
                       <p className="text-sm mt-2 break-words">
-                        {t("শিক্ষকের ফিডব্যাক: {feedback}", { feedback: sub.feedback })}
+                        {t("শিক্ষকের ফিডব্যাক: {feedback}", { feedback: locField(locale, sub, "feedback") })}
                       </p>
                     ) : sub ? (
                       <p className="muted text-sm mt-2">
@@ -275,7 +276,7 @@ export default async function GuardianDashboardPage() {
                 <tbody>
                   {bundle.loans.map((loan) => (
                     <tr key={loan.id}>
-                      <td className="break-words">{loan.bookTitle}</td>
+                      <td className="break-words">{locField(locale, loan, "bookTitle")}</td>
                       <td>{bnDate(loan.borrowedAt, locale)}</td>
                       <td>{bnDate(loan.dueAt, locale)}</td>
                       <td>

@@ -6,8 +6,7 @@
  * through the REST APIs, shows calm Bangla feedback, guards double-submit
  * and calls router.refresh() so server data re-renders.
  */
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   useEffect, useId, useRef, useState, type FormEvent, type ReactNode,
 } from "react";
@@ -16,6 +15,7 @@ import { useLocale, useT } from "@/components/locale";
 import { monthName, num as fmtNum, taka } from "@/lib/format";
 import { tr, type Locale } from "@/lib/i18n";
 import { gradeFor } from "@/lib/grades";
+import { locField } from "@/lib/loc";
 import type {
   AttendanceStatus, GalleryItem, Notice, SchoolEvent, SiteSettings,
 } from "@/lib/types";
@@ -99,34 +99,6 @@ function useSubmitGuard() {
 
 interface Option { id: string; label: string }
 interface StudentLite { id: string; name: string; rollNo: number; studentCode: string }
-
-/* ------------------------------------------------------------------ */
-/* portal tab navigation                                               */
-/* ------------------------------------------------------------------ */
-
-export function PortalTabs({ items }: { items: { href: string; label: string }[] }) {
-  const t = useT();
-  const pathname = usePathname();
-  // Longest matching href wins so /portal/student doesn't stay active on sub-pages.
-  const activeHref = items
-    .filter((i) => pathname === i.href || pathname.startsWith(i.href + "/"))
-    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
-  return (
-    <nav aria-label={t("পোর্টাল মেনু")} className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-      {items.map((item) => (
-        <Link
-          key={item.href}
-          href={item.href}
-          className={`chip ${item.href === activeHref ? "active" : ""}`}
-          style={tap}
-          aria-current={item.href === activeHref ? "page" : undefined}
-        >
-          {t(item.label)}
-        </Link>
-      ))}
-    </nav>
-  );
-}
 
 /* ------------------------------------------------------------------ */
 /* real QR code + fee receipt (screen + print-only duplicate)          */
@@ -1344,7 +1316,9 @@ export function AssignmentForm({ classes, subjects }: {
   const router = useRouter();
   const guard = useSubmitGuard();
   const [title, setTitle] = useState("");
+  const [titleEn, setTitleEn] = useState("");
   const [description, setDescription] = useState("");
+  const [descriptionEn, setDescriptionEn] = useState("");
   const [classId, setClassId] = useState(classes[0]?.id ?? "");
   const [subjectId, setSubjectId] = useState(subjects[0]?.id ?? "");
   const [dueAt, setDueAt] = useState("");
@@ -1373,14 +1347,14 @@ export function AssignmentForm({ classes, subjects }: {
     setBusy(true);
     try {
       await api("/api/assignments", "POST", {
-        title: title.trim(),
-        description: description.trim(),
+        title: title.trim(), titleEn: titleEn.trim(),
+        description: description.trim(), descriptionEn: descriptionEn.trim(),
         classId,
         subjectId,
         dueAt: new Date(dueAt).toISOString(),
         materialName: materialName.trim() || null,
       });
-      setTitle(""); setDescription(""); setDueAt(""); setMaterialName("");
+      setTitle(""); setTitleEn(""); setDescription(""); setDescriptionEn(""); setDueAt(""); setMaterialName("");
       setSuccess(t("✓ অ্যাসাইনমেন্ট প্রকাশিত হয়েছে। শিক্ষার্থীরা তাদের পোর্টালে দেখতে পাবে।"));
       router.refresh();
     } catch (err) {
@@ -1398,10 +1372,20 @@ export function AssignmentForm({ classes, subjects }: {
           placeholder={t("যেমন: গণিত — অনুশীলনী ৮.১")}
           onChange={(e) => setTitle(e.target.value)} />
       </Field>
+      <Field label={t("শিরোনাম (ইংরেজি)")} htmlFor="asg-title-en">
+        <input id="asg-title-en" className="input" value={titleEn}
+          placeholder={t("ইংরেজিতে লিখুন (ঐচ্ছিক — English মোডে দেখাবে)")}
+          onChange={(e) => setTitleEn(e.target.value)} />
+      </Field>
       <Field label={t("বিবরণ")} htmlFor="asg-desc">
         <textarea id="asg-desc" className="textarea" value={description}
           placeholder={t("কী করতে হবে, কীভাবে জমা দিতে হবে…")}
           onChange={(e) => setDescription(e.target.value)} />
+      </Field>
+      <Field label={t("বিবরণ (ইংরেজি)")} htmlFor="asg-desc-en">
+        <textarea id="asg-desc-en" className="textarea" value={descriptionEn}
+          placeholder={t("ইংরেজিতে লিখুন (ঐচ্ছিক — English মোডে দেখাবে)")}
+          onChange={(e) => setDescriptionEn(e.target.value)} />
       </Field>
       <div className="grid sm:grid-cols-2 gap-x-4">
         <Field label={t("শ্রেণি")} htmlFor="asg-class">
@@ -1434,15 +1418,17 @@ export function AssignmentForm({ classes, subjects }: {
   );
 }
 
-export function FeedbackForm({ submissionId, initialFeedback, initialGrade }: {
+export function FeedbackForm({ submissionId, initialFeedback, initialFeedbackEn, initialGrade }: {
   submissionId: string;
   initialFeedback?: string | null;
+  initialFeedbackEn?: string | null;
   initialGrade?: string | null;
 }) {
   const t = useT();
   const router = useRouter();
   const guard = useSubmitGuard();
   const [feedback, setFeedback] = useState(initialFeedback ?? "");
+  const [feedbackEn, setFeedbackEn] = useState(initialFeedbackEn ?? "");
   const [grade, setGrade] = useState(initialGrade ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -1461,7 +1447,7 @@ export function FeedbackForm({ submissionId, initialFeedback, initialGrade }: {
     try {
       await api("/api/assignments", "POST", {
         kind: "feedback", submissionId,
-        feedback: feedback.trim(), grade: grade.trim(),
+        feedback: feedback.trim(), feedbackEn: feedbackEn.trim(), grade: grade.trim(),
       });
       setSuccess(t("✓ ফিডব্যাক পাঠানো হয়েছে।"));
       router.refresh();
@@ -1488,6 +1474,11 @@ export function FeedbackForm({ submissionId, initialFeedback, initialGrade }: {
             onChange={(e) => setGrade(e.target.value)} />
         </Field>
       </div>
+      <Field label={t("ফিডব্যাক (ইংরেজি)")} htmlFor={`fbe-${submissionId}`}>
+        <input id={`fbe-${submissionId}`} className="input" value={feedbackEn}
+          placeholder={t("ইংরেজিতে লিখুন (ঐচ্ছিক — English মোডে দেখাবে)")}
+          onChange={(e) => setFeedbackEn(e.target.value)} />
+      </Field>
       <button type="submit" className="btn btn-sm btn-primary" style={tap} disabled={busy}>
         {busy ? t("পাঠানো হচ্ছে…") : initialFeedback ? t("ফিডব্যাক হালনাগাদ করুন") : t("ফিডব্যাক দিন")}
       </button>
@@ -1635,8 +1626,8 @@ export function StudentCreateForm({ classes }: { classes: Option[] }) {
   const router = useRouter();
   const guard = useSubmitGuard();
   const [form, setForm] = useState({
-    name: "", email: "", classId: classes[0]?.id ?? "", rollNo: "",
-    guardianName: "", guardianPhone: "", bloodGroup: "",
+    name: "", nameEn: "", email: "", classId: classes[0]?.id ?? "", rollNo: "",
+    guardianName: "", guardianNameEn: "", guardianPhone: "", bloodGroup: "",
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -1669,15 +1660,17 @@ export function StudentCreateForm({ classes }: { classes: Option[] }) {
     try {
       const data = await api<WithGuardianCredentials & { credentials: Credentials }>(
         "/api/admin/students", "POST", {
-          name: form.name.trim(), email: form.email.trim(), classId: form.classId,
+          name: form.name.trim(), nameEn: form.nameEn.trim(),
+          email: form.email.trim(), classId: form.classId,
           rollNo, guardianName: form.guardianName.trim(),
+          guardianNameEn: form.guardianNameEn.trim(),
           guardianPhone: form.guardianPhone.trim(),
           bloodGroup: form.bloodGroup.trim() || null,
         });
       setCredentials(data.credentials);
       setGuardianCredentials(guardianCredentialsOf(data));
       setSuccess(t("✓ {name} যুক্ত হয়েছে।", { name: form.name.trim() }));
-      setForm((f) => ({ ...f, name: "", email: "", rollNo: "", guardianName: "", guardianPhone: "", bloodGroup: "" }));
+      setForm((f) => ({ ...f, name: "", nameEn: "", email: "", rollNo: "", guardianName: "", guardianNameEn: "", guardianPhone: "", bloodGroup: "" }));
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : t("শিক্ষার্থী যুক্ত করা যায়নি। আবার চেষ্টা করুন।"));
@@ -1692,6 +1685,9 @@ export function StudentCreateForm({ classes }: { classes: Option[] }) {
       <div className="grid sm:grid-cols-2 gap-x-4">
         <Field label={t("শিক্ষার্থীর নাম")} htmlFor="st-name">
           <input id="st-name" className="input" value={form.name} onChange={set("name")} />
+        </Field>
+        <Field label={t("শিক্ষার্থীর নাম (ইংরেজি)")} htmlFor="st-name-en">
+          <input id="st-name-en" className="input" value={form.nameEn} onChange={set("nameEn")} />
         </Field>
         <Field label={t("লগইন ইমেইল")} htmlFor="st-email">
           <input id="st-email" className="input" type="email" value={form.email}
@@ -1708,6 +1704,9 @@ export function StudentCreateForm({ classes }: { classes: Option[] }) {
         </Field>
         <Field label={t("অভিভাবকের নাম")} htmlFor="st-gname">
           <input id="st-gname" className="input" value={form.guardianName} onChange={set("guardianName")} />
+        </Field>
+        <Field label={t("অভিভাবকের নাম (ইংরেজি)")} htmlFor="st-gname-en">
+          <input id="st-gname-en" className="input" value={form.guardianNameEn} onChange={set("guardianNameEn")} />
         </Field>
         <Field label={t("অভিভাবকের মোবাইল")} htmlFor="st-gphone">
           <input id="st-gphone" className="input" inputMode="tel" value={form.guardianPhone}
@@ -1812,7 +1811,7 @@ export function TeacherCreateForm() {
   const t = useT();
   const router = useRouter();
   const guard = useSubmitGuard();
-  const [form, setForm] = useState({ name: "", email: "", designation: "", department: "" });
+  const [form, setForm] = useState({ name: "", nameEn: "", email: "", designation: "", designationEn: "", department: "", departmentEn: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -1837,12 +1836,13 @@ export function TeacherCreateForm() {
     try {
       const data = await api<{ credentials: Credentials }>(
         "/api/admin/teachers", "POST", {
-          name: form.name.trim(), email: form.email.trim(),
-          designation: form.designation.trim(), department: form.department.trim(),
+          name: form.name.trim(), nameEn: form.nameEn.trim(), email: form.email.trim(),
+          designation: form.designation.trim(), designationEn: form.designationEn.trim(),
+          department: form.department.trim(), departmentEn: form.departmentEn.trim(),
         });
       setCredentials(data.credentials);
       setSuccess(t("✓ {name} শিক্ষক হিসেবে যুক্ত হয়েছেন।", { name: form.name.trim() }));
-      setForm({ name: "", email: "", designation: "", department: "" });
+      setForm({ name: "", nameEn: "", email: "", designation: "", designationEn: "", department: "", departmentEn: "" });
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : t("শিক্ষক যুক্ত করা যায়নি। আবার চেষ্টা করুন।"));
@@ -1858,6 +1858,9 @@ export function TeacherCreateForm() {
         <Field label={t("শিক্ষকের নাম")} htmlFor="tc-name">
           <input id="tc-name" className="input" value={form.name} onChange={set("name")} />
         </Field>
+        <Field label={t("শিক্ষকের নাম (ইংরেজি)")} htmlFor="tc-name-en">
+          <input id="tc-name-en" className="input" value={form.nameEn} onChange={set("nameEn")} />
+        </Field>
         <Field label={t("লগইন ইমেইল")} htmlFor="tc-email">
           <input id="tc-email" className="input" type="email" value={form.email}
             placeholder="teacher@example.com" onChange={set("email")} />
@@ -1866,9 +1869,15 @@ export function TeacherCreateForm() {
           <input id="tc-designation" className="input" value={form.designation}
             placeholder={t("যেমন: সিনিয়র শিক্ষক")} onChange={set("designation")} />
         </Field>
+        <Field label={t("পদবি (ইংরেজি)")} htmlFor="tc-designation-en">
+          <input id="tc-designation-en" className="input" value={form.designationEn} onChange={set("designationEn")} />
+        </Field>
         <Field label={t("বিভাগ")} htmlFor="tc-department">
           <input id="tc-department" className="input" value={form.department}
             placeholder={t("যেমন: গণিত")} onChange={set("department")} />
+        </Field>
+        <Field label={t("বিভাগ (ইংরেজি)")} htmlFor="tc-department-en">
+          <input id="tc-department-en" className="input" value={form.departmentEn} onChange={set("departmentEn")} />
         </Field>
       </div>
       <button type="submit" className="btn btn-primary" disabled={busy}>
@@ -2282,12 +2291,12 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
     monthlyFeeDefault: String(settings.monthlyFeeDefault),
     admissionOpen: settings.admissionOpen,
   });
-  const [notice, setNotice] = useState({ title: "", body: "", category: "GENERAL", pinned: false });
-  const [gal, setGal] = useState({ title: "", album: "", imageUrl: "" });
-  const [evt, setEvt] = useState({ title: "", description: "", startsAt: "", location: "" });
-  const [newClass, setNewClass] = useState({ name: "", section: "", level: "", room: "" });
-  const [newSubject, setNewSubject] = useState({ name: "", code: "", classLevel: "" });
-  const [newExam, setNewExam] = useState({ name: "", term: "", year: String(new Date().getFullYear()) });
+  const [notice, setNotice] = useState({ title: "", titleEn: "", body: "", bodyEn: "", category: "GENERAL", pinned: false });
+  const [gal, setGal] = useState({ title: "", titleEn: "", album: "", albumEn: "", imageUrl: "" });
+  const [evt, setEvt] = useState({ title: "", titleEn: "", description: "", descriptionEn: "", startsAt: "", location: "", locationEn: "" });
+  const [newClass, setNewClass] = useState({ name: "", nameEn: "", section: "", level: "", room: "" });
+  const [newSubject, setNewSubject] = useState({ name: "", nameEn: "", code: "", classLevel: "" });
+  const [newExam, setNewExam] = useState({ name: "", nameEn: "", term: "", termEn: "", year: String(new Date().getFullYear()) });
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -2463,10 +2472,11 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
           }
           void run("notice", async () => {
             await api("/api/admin/cms", "POST", {
-              kind: "notice", title: notice.title.trim(), body: notice.body.trim(),
+              kind: "notice", title: notice.title.trim(), titleEn: notice.titleEn.trim(),
+              body: notice.body.trim(), bodyEn: notice.bodyEn.trim(),
               category: notice.category, pinned: notice.pinned,
             });
-            setNotice({ title: "", body: "", category: "GENERAL", pinned: false });
+            setNotice({ title: "", titleEn: "", body: "", bodyEn: "", category: "GENERAL", pinned: false });
           }, t("✓ নোটিস প্রকাশিত হয়েছে।"));
         }}>
           <div className="grid sm:grid-cols-2 gap-x-4">
@@ -2483,9 +2493,19 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
               </select>
             </Field>
           </div>
+          <Field label={t("নোটিসের শিরোনাম (ইংরেজি)")} htmlFor="ntc-title-en">
+            <input id="ntc-title-en" className="input" value={notice.titleEn}
+              placeholder={t("ইংরেজিতে লিখুন (ঐচ্ছিক — English মোডে দেখাবে)")}
+              onChange={(e) => setNotice((n) => ({ ...n, titleEn: e.target.value }))} />
+          </Field>
           <Field label={t("বিবরণ")} htmlFor="ntc-body">
             <textarea id="ntc-body" className="textarea" value={notice.body}
               onChange={(e) => setNotice((n) => ({ ...n, body: e.target.value }))} />
+          </Field>
+          <Field label={t("নোটিসের বিবরণ (ইংরেজি)")} htmlFor="ntc-body-en">
+            <textarea id="ntc-body-en" className="textarea" value={notice.bodyEn}
+              placeholder={t("ইংরেজিতে লিখুন (ঐচ্ছিক — English মোডে দেখাবে)")}
+              onChange={(e) => setNotice((n) => ({ ...n, bodyEn: e.target.value }))} />
           </Field>
           <label className="flex items-center gap-3 font-semibold mb-4" style={tap}>
             <input type="checkbox" className="w-5 h-5" checked={notice.pinned}
@@ -2504,16 +2524,16 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="font-bold break-words">
-                      {n.pinned ? "📌 " : ""}{n.title}
+                      {n.pinned ? "📌 " : ""}{locField(locale, n, "title")}
                     </div>
                     <div className="muted text-sm">
                       {t(noticeCategories.find((c) => c.id === n.category)?.label ?? n.category)}
                       {" · "}
                       {new Date(n.publishedAt).toLocaleDateString(locale === "en" ? "en-GB" : "bn-BD")}
                     </div>
-                    <p className="text-sm mt-1 break-words">{n.body}</p>
+                    <p className="text-sm mt-1 break-words">{locField(locale, n, "body")}</p>
                   </div>
-                  <CmsDeleteButton kind="notice" id={n.id} title={n.title} what={t("নোটিস")} />
+                  <CmsDeleteButton kind="notice" id={n.id} title={locField(locale, n, "title")} what={t("নোটিস")} />
                 </div>
               </li>
             ))}
@@ -2534,10 +2554,10 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
           }
           void run("gallery", async () => {
             await api("/api/admin/cms", "POST", {
-              kind: "gallery", title: gal.title.trim(),
-              album: gal.album.trim(), imageUrl: gal.imageUrl.trim(),
+              kind: "gallery", title: gal.title.trim(), titleEn: gal.titleEn.trim(),
+              album: gal.album.trim(), albumEn: gal.albumEn.trim(), imageUrl: gal.imageUrl.trim(),
             });
-            setGal({ title: "", album: "", imageUrl: "" });
+            setGal({ title: "", titleEn: "", album: "", albumEn: "", imageUrl: "" });
           }, t("✓ গ্যালারিতে ছবি যুক্ত হয়েছে।"));
         }}>
           <div className="grid sm:grid-cols-2 gap-x-4">
@@ -2549,6 +2569,16 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
               <input id="gal-album" className="input" value={gal.album}
                 placeholder={t("যেমন: বার্ষিক ক্রীড়া")}
                 onChange={(e) => setGal((g) => ({ ...g, album: e.target.value }))} />
+            </Field>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-x-4">
+            <Field label={t("ছবির শিরোনাম (ইংরেজি)")} htmlFor="gal-title-en">
+              <input id="gal-title-en" className="input" value={gal.titleEn}
+                onChange={(e) => setGal((g) => ({ ...g, titleEn: e.target.value }))} />
+            </Field>
+            <Field label={t("অ্যালবাম (ইংরেজি)")} htmlFor="gal-album-en">
+              <input id="gal-album-en" className="input" value={gal.albumEn}
+                onChange={(e) => setGal((g) => ({ ...g, albumEn: e.target.value }))} />
             </Field>
           </div>
           <Field label={t("ছবির লিংক (URL)")} htmlFor="gal-url">
@@ -2567,10 +2597,10 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-2xl p-3"
                 style={{ background: "var(--chip)" }}>
                 <span className="min-w-0">
-                  <span className="font-semibold break-words">{g.title}</span>
-                  <span className="muted block break-words">{g.album}</span>
+                  <span className="font-semibold break-words">{locField(locale, g, "title")}</span>
+                  <span className="muted block break-words">{locField(locale, g, "album")}</span>
                 </span>
-                <CmsDeleteButton kind="gallery" id={g.id} title={g.title} what={t("ছবি")} />
+                <CmsDeleteButton kind="gallery" id={g.id} title={locField(locale, g, "title")} what={t("ছবি")} />
               </li>
             ))}
           </ul>
@@ -2591,12 +2621,12 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
           }
           void run("event", async () => {
             await api("/api/admin/cms", "POST", {
-              kind: "event", title: evt.title.trim(),
-              description: evt.description.trim(),
+              kind: "event", title: evt.title.trim(), titleEn: evt.titleEn.trim(),
+              description: evt.description.trim(), descriptionEn: evt.descriptionEn.trim(),
               startsAt: new Date(evt.startsAt).toISOString(),
-              location: evt.location.trim(),
+              location: evt.location.trim(), locationEn: evt.locationEn.trim(),
             });
-            setEvt({ title: "", description: "", startsAt: "", location: "" });
+            setEvt({ title: "", titleEn: "", description: "", descriptionEn: "", startsAt: "", location: "", locationEn: "" });
           }, t("✓ ইভেন্ট যুক্ত হয়েছে।"));
         }}>
           <div className="grid sm:grid-cols-2 gap-x-4">
@@ -2613,9 +2643,23 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
                 onChange={(e) => setEvt((v) => ({ ...v, startsAt: e.target.value }))} />
             </Field>
           </div>
+          <div className="grid sm:grid-cols-2 gap-x-4">
+            <Field label={t("ইভেন্টের শিরোনাম (ইংরেজি)")} htmlFor="evt-title-en">
+              <input id="evt-title-en" className="input" value={evt.titleEn}
+                onChange={(e) => setEvt((v) => ({ ...v, titleEn: e.target.value }))} />
+            </Field>
+            <Field label={t("স্থান (ইংরেজি)")} htmlFor="evt-location-en">
+              <input id="evt-location-en" className="input" value={evt.locationEn}
+                onChange={(e) => setEvt((v) => ({ ...v, locationEn: e.target.value }))} />
+            </Field>
+          </div>
           <Field label={t("বিবরণ")} htmlFor="evt-desc">
             <textarea id="evt-desc" className="textarea" value={evt.description}
               onChange={(e) => setEvt((v) => ({ ...v, description: e.target.value }))} />
+          </Field>
+          <Field label={t("ইভেন্টের বিবরণ (ইংরেজি)")} htmlFor="evt-desc-en">
+            <textarea id="evt-desc-en" className="textarea" value={evt.descriptionEn}
+              onChange={(e) => setEvt((v) => ({ ...v, descriptionEn: e.target.value }))} />
           </Field>
           <button type="submit" className="btn btn-primary" disabled={Boolean(busy)}>
             {busy === "event" ? t("যুক্ত হচ্ছে…") : t("ইভেন্ট যুক্ত করুন")}
@@ -2628,12 +2672,12 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-2xl p-3"
                 style={{ background: "var(--chip)" }}>
                 <span className="min-w-0">
-                  <span className="font-semibold break-words">{ev.title}</span>
+                  <span className="font-semibold break-words">{locField(locale, ev, "title")}</span>
                   <span className="muted block break-words">
-                    {new Date(ev.startsAt).toLocaleString(locale === "en" ? "en-GB" : "bn-BD")} · {ev.location}
+                    {new Date(ev.startsAt).toLocaleString(locale === "en" ? "en-GB" : "bn-BD")} · {locField(locale, ev, "location")}
                   </span>
                 </span>
-                <CmsDeleteButton kind="event" id={ev.id} title={ev.title} what={t("ইভেন্ট")} />
+                <CmsDeleteButton kind="event" id={ev.id} title={locField(locale, ev, "title")} what={t("ইভেন্ট")} />
               </li>
             ))}
           </ul>
@@ -2663,11 +2707,11 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
               }
               void run("academics-class", async () => {
                 await api("/api/admin/academics", "POST", {
-                  kind: "class", name: newClass.name.trim(),
+                  kind: "class", name: newClass.name.trim(), nameEn: newClass.nameEn.trim(),
                   section: newClass.section.trim(), level,
                   room: newClass.room.trim() || null,
                 });
-                setNewClass({ name: "", section: "", level: "", room: "" });
+                setNewClass({ name: "", nameEn: "", section: "", level: "", room: "" });
               }, t("✓ নতুন শ্রেণি তৈরি হয়েছে।"));
             }} aria-label={t("নতুন শ্রেণি তৈরি করুন")}>
               <div className="font-bold mb-2">{t("নতুন শ্রেণি")}</div>
@@ -2675,6 +2719,10 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
                 <input id="acd-class-name" className="input" value={newClass.name}
                   placeholder={t("যেমন: ষষ্ঠ শ্রেণি")}
                   onChange={(e) => setNewClass((v) => ({ ...v, name: e.target.value }))} />
+              </Field>
+              <Field label={t("শ্রেণির নাম (ইংরেজি)")} htmlFor="acd-class-name-en">
+                <input id="acd-class-name-en" className="input" value={newClass.nameEn}
+                  onChange={(e) => setNewClass((v) => ({ ...v, nameEn: e.target.value }))} />
               </Field>
               <Field label={t("শাখা")} htmlFor="acd-class-section">
                 <input id="acd-class-section" className="input" value={newClass.section}
@@ -2711,10 +2759,10 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
               }
               void run("academics-subject", async () => {
                 await api("/api/admin/academics", "POST", {
-                  kind: "subject", name: newSubject.name.trim(),
+                  kind: "subject", name: newSubject.name.trim(), nameEn: newSubject.nameEn.trim(),
                   code: newSubject.code.trim(), classLevel,
                 });
-                setNewSubject({ name: "", code: "", classLevel: "" });
+                setNewSubject({ name: "", nameEn: "", code: "", classLevel: "" });
               }, t("✓ নতুন বিষয় তৈরি হয়েছে।"));
             }} aria-label={t("নতুন বিষয় তৈরি করুন")}>
               <div className="font-bold mb-2">{t("নতুন বিষয়")}</div>
@@ -2722,6 +2770,10 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
                 <input id="acd-subject-name" className="input" value={newSubject.name}
                   placeholder={t("যেমন: গণিত")}
                   onChange={(e) => setNewSubject((v) => ({ ...v, name: e.target.value }))} />
+              </Field>
+              <Field label={t("বিষয়ের নাম (ইংরেজি)")} htmlFor="acd-subject-name-en">
+                <input id="acd-subject-name-en" className="input" value={newSubject.nameEn}
+                  onChange={(e) => setNewSubject((v) => ({ ...v, nameEn: e.target.value }))} />
               </Field>
               <Field label={t("বিষয় কোড")} htmlFor="acd-subject-code">
                 <input id="acd-subject-code" className="input" value={newSubject.code}
@@ -2754,10 +2806,10 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
               }
               void run("academics-exam", async () => {
                 await api("/api/admin/academics", "POST", {
-                  kind: "exam", name: newExam.name.trim(),
-                  term: newExam.term.trim(), year,
+                  kind: "exam", name: newExam.name.trim(), nameEn: newExam.nameEn.trim(),
+                  term: newExam.term.trim(), termEn: newExam.termEn.trim(), year,
                 });
-                setNewExam({ name: "", term: "", year: String(new Date().getFullYear()) });
+                setNewExam({ name: "", nameEn: "", term: "", termEn: "", year: String(new Date().getFullYear()) });
               }, t("✓ নতুন পরীক্ষা তৈরি হয়েছে।"));
             }} aria-label={t("নতুন পরীক্ষা তৈরি করুন")}>
               <div className="font-bold mb-2">{t("নতুন পরীক্ষা")}</div>
@@ -2766,10 +2818,18 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
                   placeholder={t("যেমন: অর্ধবার্ষিক পরীক্ষা")}
                   onChange={(e) => setNewExam((v) => ({ ...v, name: e.target.value }))} />
               </Field>
+              <Field label={t("পরীক্ষার নাম (ইংরেজি)")} htmlFor="acd-exam-name-en">
+                <input id="acd-exam-name-en" className="input" value={newExam.nameEn}
+                  onChange={(e) => setNewExam((v) => ({ ...v, nameEn: e.target.value }))} />
+              </Field>
               <Field label={t("টার্ম")} htmlFor="acd-exam-term">
                 <input id="acd-exam-term" className="input" value={newExam.term}
                   placeholder={t("যেমন: প্রথম টার্ম")}
                   onChange={(e) => setNewExam((v) => ({ ...v, term: e.target.value }))} />
+              </Field>
+              <Field label={t("টার্ম (ইংরেজি)")} htmlFor="acd-exam-term-en">
+                <input id="acd-exam-term-en" className="input" value={newExam.termEn}
+                  onChange={(e) => setNewExam((v) => ({ ...v, termEn: e.target.value }))} />
               </Field>
               <Field label={t("বছর")} htmlFor="acd-exam-year">
                 <input id="acd-exam-year" className="input" type="number"

@@ -14,6 +14,7 @@ import { PrintButton } from "@/components/print-button";
 import { Badge, monogram, statusBadge } from "@/components/ui";
 import { useLocale, useT } from "@/components/locale";
 import { bnDate, initials, num, taka } from "@/lib/format";
+import { loc, locField } from "@/lib/loc";
 
 /* ------------------------------------------------------------------ */
 /* Shared helpers                                                      */
@@ -137,8 +138,11 @@ interface AdmissionFields {
 interface AdmissionSuccess {
   trackingId: string;
   applicantName: string;
+  applicantNameEn?: string;
   classApplied: string;
+  classAppliedEn?: string;
   guardianName: string;
+  guardianNameEn?: string;
   guardianPhone: string;
   status: string;
   paymentStatus: string;
@@ -247,19 +251,19 @@ export function AdmissionForm({
             </div>
             <div>
               <dt className="text-xs font-bold uppercase tracking-wide opacity-70">{t("শিক্ষার্থী")}</dt>
-              <dd className="mt-1 font-bold">{success.applicantName}</dd>
+              <dd className="mt-1 font-bold">{locField(locale, success, "applicantName")}</dd>
             </div>
             <div>
               <dt className="text-xs font-bold uppercase tracking-wide opacity-70">{t("আবেদনকৃত শ্রেণি")}</dt>
-              <dd className="mt-1 font-bold">{success.classApplied}</dd>
+              <dd className="mt-1 font-bold">{locField(locale, success, "classApplied")}</dd>
             </div>
             <div>
               <dt className="text-xs font-bold uppercase tracking-wide opacity-70">{t("অভিভাবক")}</dt>
-              <dd className="mt-1 font-bold">{success.guardianName}</dd>
+              <dd className="mt-1 font-bold">{locField(locale, success, "guardianName")}</dd>
             </div>
             <div>
               <dt className="text-xs font-bold uppercase tracking-wide opacity-70">{t("অভিভাবকের ফোন")}</dt>
-              <dd className="mt-1 font-bold">{success.guardianPhone}</dd>
+              <dd className="mt-1 font-bold">{loc(locale, success.guardianPhone)}</dd>
             </div>
           </dl>
           <p className="px-6 pb-6 text-sm opacity-85">

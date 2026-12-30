@@ -6,9 +6,9 @@ import { getSettings } from "@/lib/data";
 import { num, taka } from "@/lib/format";
 import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
-import { getStore } from "@/lib/store";
+import { loc } from "@/lib/content-i18n";
+import { listCachedClasses } from "@/lib/public-data";
 
-export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = translator(await getLocale());
@@ -41,15 +41,14 @@ const STEPS = [
 export default async function AdmissionPage() {
   const locale = await getLocale();
   const t = translator(locale);
-  const store = await getStore();
-  const [settings, classes] = await Promise.all([getSettings(), store.listClasses()]);
+  const [settings, classes] = await Promise.all([getSettings(), listCachedClasses()]);
 
   const classOptions = Array.from(
     new Set(
-      [...classes].sort((a, b) => a.level - b.level).map((classRoom) => classRoom.name),
+      [...classes].sort((a, b) => a.level - b.level).map((classRoom) => loc(locale, classRoom.name, classRoom.nameEn)),
     ),
   );
-  const options = classOptions.length > 0 ? classOptions : FALLBACK_CLASSES;
+  const options = classOptions.length > 0 ? classOptions : FALLBACK_CLASSES.map((c) => loc(locale, c));
 
   return (
     <div>
@@ -112,7 +111,7 @@ export default async function AdmissionPage() {
               <Link href="/contact" className="font-bold underline">
                 {t("যোগাযোগ করুন")}
               </Link>{" "}
-              {t("অথবা ফোন করুন {phone} নম্বরে।", { phone: settings.phone })}
+              {t("অথবা ফোন করুন {phone} নম্বরে।", { phone: loc(locale, settings.phone) })}
             </p>
           </section>
         </aside>

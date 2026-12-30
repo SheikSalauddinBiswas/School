@@ -25,6 +25,12 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  experimental: {
+    // Client router cache: revisiting a page within the window paints
+    // instantly from cache instead of refetching the RSC payload.
+    // Language toggle calls router.refresh(), which bypasses this.
+    staleTimes: { dynamic: 30, static: 180 },
+  },
   poweredByHeader: false,
   async headers() {
     return [

@@ -6,6 +6,7 @@ import {
 } from "@/lib/api";
 import { getStore } from "@/lib/store";
 import { admissionDecisionSchema, validationMessage } from "@/lib/validation";
+import { invalidatePublic, PUBLIC_TAGS } from "@/lib/cache-invalidate";
 
 export const dynamic = "force-dynamic";
 
@@ -66,10 +67,10 @@ export async function POST(req: Request) {
     }
 
     const { student, credentials } = await createStudentAccount(store, {
-      name: admission.applicantName,
+      name: admission.applicantName, nameEn: admission.applicantNameEn,
       email,
       classRoom: cls,
-      guardianName: admission.guardianName,
+      guardianName: admission.guardianName, guardianNameEn: admission.guardianNameEn,
       guardianPhone: admission.guardianPhone,
       guardianEmail,
       dateOfBirth: admission.dateOfBirth,
@@ -90,6 +91,7 @@ export async function POST(req: Request) {
     }
     await audit(auth.user, "APPROVE", "Admission", admission.id,
       `${admission.applicantName} -> ${student.studentCode}`);
+    invalidatePublic(PUBLIC_TAGS.people);
     return ok({
       admission: updated,
       student: {

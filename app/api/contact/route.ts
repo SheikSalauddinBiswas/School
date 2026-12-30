@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   const store = await getStore();
   try {
   const message = await store.createMessage({
-    id: uid("msg"), ...parsed.data, phone: parsed.data.phone ?? null,
+    id: uid("msg"), ...parsed.data, nameEn: "", subjectEn: "", bodyEn: "", phone: parsed.data.phone ?? null,
     isRead: false, createdAt: new Date().toISOString(),
   });
   await audit(null, "CREATE", "Message", message.id, parsed.data.subject);

@@ -7,6 +7,7 @@ import {
 } from "@/lib/api";
 import { getStore, uid } from "@/lib/store";
 import { teacherAssignmentSchema, teacherCreateSchema, validationMessage } from "@/lib/validation";
+import { invalidatePublic, PUBLIC_TAGS } from "@/lib/cache-invalidate";
 
 export const dynamic = "force-dynamic";
 
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
     await store.createUser({
       id: userId, email,
       passwordHash: await bcrypt.hash(tempPassword, 10),
-      name: parsed.data.name, role: "TEACHER", phone: null,
+      name: parsed.data.name, nameEn: parsed.data.nameEn, role: "TEACHER", phone: null,
       avatarUrl: null, isActive: true,
       tokenVersion: 0, mustChangePassword: true,
     });
@@ -70,8 +71,8 @@ export async function POST(req: Request) {
         try {
           teacher = await store.createTeacher({
             id: uid("tch"), userId, employeeId: `EMP-${seq}`,
-            designation: parsed.data.designation,
-            department: parsed.data.department,
+            designation: parsed.data.designation, designationEn: parsed.data.designationEn,
+            department: parsed.data.department, departmentEn: parsed.data.departmentEn,
             joiningDate: new Date().toISOString(), subjectIds, classIds,
           });
         } catch (e) {
@@ -82,6 +83,7 @@ export async function POST(req: Request) {
       }
       if (!teacher) throw lastError ?? new Error("Teacher creation failed");
       await audit(auth.user, "CREATE", "Teacher", teacher.id, parsed.data.name);
+      invalidatePublic(PUBLIC_TAGS.people);
       return ok({
         teacher,
         credentials: { email, temporaryPassword: tempPassword },
@@ -126,6 +128,7 @@ export async function PATCH(req: Request) {
     await audit(auth.user, "UPDATE_ASSIGNMENTS", "Teacher", teacherId,
       t("বিষয়: {subjects}; শ্রেণি: {classes}",
         { subjects: subjectIds.join(","), classes: classIds.join(",") }));
+    invalidatePublic(PUBLIC_TAGS.people);
     return ok({ teacher });
   } catch (e) {
     return handleStoreError(e, req);

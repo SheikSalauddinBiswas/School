@@ -360,10 +360,10 @@ export class MemoryStore implements Store {
     this.data.submissions.push(s);
     return s;
   }
-  async updateSubmissionFeedback(id: string, feedback: string, grade: string) {
+  async updateSubmissionFeedback(id: string, feedback: string, grade: string, feedbackEn = "") {
     const s = this.data.submissions.find((x) => x.id === id);
     if (!s) throw notFoundError("Submission");
-    s.feedback = feedback; s.grade = grade;
+    s.feedback = feedback; s.feedbackEn = feedbackEn; s.grade = grade;
   }
 
   async listLibraryLoans(studentId: string) {

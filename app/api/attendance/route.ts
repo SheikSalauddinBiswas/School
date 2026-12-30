@@ -94,9 +94,10 @@ export async function POST(req: Request) {
         const guardian = guardianByStudent.get(student.id);
         await store.createNotification({
           id: uid("notif"), userId: guardian?.userId ?? student.userId,
-          title: t("অনুপস্থিতির তথ্য"),
-          body: t("{date} তারিখে অনুপস্থিত হিসেবে চিহ্নিত করা হয়েছে।",
-            { date: bnDate(date, locale) }),
+          title: "অনুপস্থিতির তথ্য",
+          titleEn: "Absence information",
+          body: `${bnDate(date, "bn")} তারিখে অনুপস্থিত হিসেবে চিহ্নিত করা হয়েছে।`,
+          bodyEn: `Marked absent on ${bnDate(date, "en")}.`,
           isRead: false, createdAt: new Date().toISOString(),
         });
       }
