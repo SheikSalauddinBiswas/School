@@ -241,6 +241,12 @@ export class PrismaStore implements Store {
   async findUserById(id: string) {
     return prisma.user.findUnique({ where: { id } }) as Promise<User | null>;
   }
+  async findUsersByIds(ids: string[]) {
+    if (ids.length === 0) return [];
+    return prisma.user.findMany({
+      where: { id: { in: [...new Set(ids)] } },
+    }) as Promise<User[]>;
+  }
   async createUser(u: User) {
     return prisma.user.create({
       data: { ...u, email: u.email.toLowerCase() },

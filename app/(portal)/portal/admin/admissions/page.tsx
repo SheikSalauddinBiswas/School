@@ -33,7 +33,7 @@ export default async function AdminAdmissionsPage() {
         sub={t("আবেদন যাচাই করে শর্টলিস্ট, অনুমোদন বা প্রত্যাখ্যান করুন। অনুমোদন দিলে শিক্ষার্থীর লগইন অ্যাকাউন্ট তৈরি হয়ে অস্থায়ী পাসওয়ার্ড দেখানো হবে।")}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
         <StatCard label={t("অপেক্ষমাণ")} value={num(count("PENDING"), locale)} />
         <StatCard label={t("শর্টলিস্ট")} value={num(count("SHORTLISTED"), locale)} />
         <StatCard label={t("অনুমোদিত")} value={num(count("APPROVED"), locale)} />
@@ -58,7 +58,7 @@ export default async function AdminAdmissionsPage() {
                   {t("ট্র্যাকিং: {id} · আবেদন {date}", { id: a.trackingId, date: bnDate(a.createdAt, locale) })}
                 </span>
               </div>
-              <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-2 mt-4 text-sm">
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 mt-4 text-sm">
                 <div className="flex flex-wrap justify-between gap-2">
                   <dt className="muted">{t("অভিভাবক")}</dt>
                   <dd className="font-semibold">{locField(locale, a, "guardianName")}</dd>

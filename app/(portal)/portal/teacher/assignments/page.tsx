@@ -55,7 +55,7 @@ export default async function TeacherAssignmentsPage() {
         sub={t("নতুন কাজ প্রকাশ করুন এবং শিক্ষার্থীদের জমায় ফিডব্যাক ও গ্রেড দিন।")}
       />
 
-      <div className="grid gap-4 sm:grid-cols-3 mb-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 mb-6">
         <StatCard label={t("আমার অ্যাসাইনমেন্ট")} value={num(myAssignments.length, locale)} />
         <StatCard label={t("মোট জমা")} value={num(mySubmissions.length, locale)} />
         <StatCard label={t("ফিডব্যাক বাকি")} value={num(pending, locale)}

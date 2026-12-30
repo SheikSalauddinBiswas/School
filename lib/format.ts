@@ -6,6 +6,10 @@ const intlLocale = (locale: Locale) => (locale === "en" ? "en-GB" : "bn-BD");
 export const num = (n: number, locale: Locale = "bn") =>
   n.toLocaleString(intlLocale(locale));
 
+/** Year digits with NO thousands separator: ২০২৬ / 2026, never 2,026. */
+export const yearNum = (y: number, locale: Locale = "bn") =>
+  y.toLocaleString(intlLocale(locale), { useGrouping: false });
+
 export const taka = (n: number, locale: Locale = "bn") =>
   "৳" + n.toLocaleString(intlLocale(locale));
 

@@ -84,12 +84,12 @@ export default async function HomePage() {
   return (
     <div className="space-y-14">
       {/* Hero */}
-      <section className="grid items-center gap-8 pt-2 lg:grid-cols-2">
-        <div className="view-in">
+      <section className="grid grid-cols-1 items-center gap-8 pt-2 lg:grid-cols-2">
+        <div className="view-in min-w-0">
           <Badge tone={settings.admissionOpen ? "green" : "amber"}>
             {settings.admissionOpen ? t("ভর্তি চলছে") : t("ভর্তি বন্ধ")}
           </Badge>
-          <h1 className="mt-4 text-4xl font-bold leading-tight sm:text-5xl">
+          <h1 className="mt-4 break-words text-4xl font-bold leading-tight sm:text-5xl">
             <span className="grad-text">{settings.heroTitle}</span>
           </h1>
           <p className="muted mt-4 max-w-xl text-lg">{settings.heroSubtitle}</p>
@@ -117,7 +117,7 @@ export default async function HomePage() {
       </section>
 
       {/* Bento grid */}
-      <section aria-label={t("প্রতিষ্ঠানের সংক্ষিপ্ত চিত্র")} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label={t("প্রতিষ্ঠানের সংক্ষিপ্ত চিত্র")} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label={t("মোট শিক্ষার্থী")}
           value={num(settings.statsStudents, locale)}
@@ -199,7 +199,7 @@ export default async function HomePage() {
       </section>
 
       {/* Principal message */}
-      <section aria-label={t("অধ্যক্ষের বাণী")} className="card grid gap-6 p-6 sm:p-8 md:grid-cols-[auto_1fr]">
+      <section aria-label={t("অধ্যক্ষের বাণী")} className="card grid grid-cols-1 gap-6 p-6 sm:p-8 md:grid-cols-[auto_minmax(0,1fr)]">
         <div className="flex items-center gap-4 md:flex-col md:text-center">
           <span
             aria-hidden="true"
@@ -244,7 +244,7 @@ export default async function HomePage() {
             sub={t("নতুন নোটিস প্রকাশিত হলে এখানে দেখা যাবে।")}
           />
         ) : (
-          <ul className="grid gap-4 md:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {highlighted.map((notice) => (
               <li key={notice.id}>
                 <Link href={`/notices/${notice.id}`} className="card block h-full p-5">
@@ -271,7 +271,7 @@ export default async function HomePage() {
           <h2 className="mb-5 text-3xl font-bold">
             <span className="grad-text">{t("মেধাবী শিক্ষার্থী")}</span>
           </h2>
-          <ol className="grid gap-4 md:grid-cols-3">
+          <ol className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {topStudents.map((student, index) => (
               <li key={student.id} className="card p-6 text-center">
                 <div className="text-sm font-bold" style={{ color: "#b45309" }}>
@@ -308,7 +308,7 @@ export default async function HomePage() {
             cta={t("নোটিস দেখুন")}
           />
         ) : (
-          <ul className="grid gap-4 md:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {upcomingEvents.slice(0, 6).map((event) => (
               <li key={event.id} className="card p-5">
                 <Badge tone="green">{bnDate(event.startsAt, locale)}</Badge>

@@ -128,7 +128,7 @@ export default async function AcademicsPage() {
             cta={t("যোগাযোগ করুন")}
           />
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {sortedClasses.map((classRoom) => (
               <li key={classRoom.id} className="card p-5">
                 <div className="flex items-start justify-between gap-3">

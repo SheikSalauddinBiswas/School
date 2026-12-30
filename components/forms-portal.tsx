@@ -315,7 +315,7 @@ export function PasswordForm({ onDone }: { onDone?: () => void }) {
 
   return (
     <form onSubmit={(e) => void submit(e)} aria-label={t("পাসওয়ার্ড বদলান")}>
-      <div className="grid sm:grid-cols-3 gap-x-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-4">
         <Field label={t("বর্তমান পাসওয়ার্ড")} htmlFor="pw-current">
           <input id="pw-current" className="input" type="password"
             value={currentPassword} autoComplete="current-password"
@@ -566,7 +566,7 @@ export function ProfileForm({ initial }: {
   return (
     <div className="space-y-6">
       <form onSubmit={(e) => void save(e)} aria-label={t("প্রোফাইল সম্পাদনা")}>
-        <div className="grid sm:grid-cols-2 gap-x-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
           <Field label={t("নাম")} htmlFor="pf-name">
             <input id="pf-name" className="input" value={name} autoComplete="name"
               onChange={(e) => setName(e.target.value)} />
@@ -580,7 +580,7 @@ export function ProfileForm({ initial }: {
           <input id="pf-address" className="input" value={address} autoComplete="street-address"
             onChange={(e) => setAddress(e.target.value)} />
         </Field>
-        <div className="grid sm:grid-cols-2 gap-x-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
           <Field label={t("বর্তমান পাসওয়ার্ড (বদলাতে চাইলে)")} htmlFor="pf-current">
             <input id="pf-current" className="input" type="password" value={currentPassword}
               autoComplete="current-password"
@@ -605,7 +605,7 @@ export function ProfileForm({ initial }: {
         <p className="muted text-sm mt-1">
           {t("এই তথ্যগুলো সরাসরি বদলানো যায় না — অনুরোধ পাঠালে অ্যাডমিন যাচাই করে অনুমোদন দেবেন।")}
         </p>
-        <div className="grid sm:grid-cols-2 gap-x-4 mt-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 mt-3">
           <Field label={t("কোন তথ্য")} htmlFor="pf-req-field">
             <select id="pf-req-field" className="select" value={reqField}
               onChange={(e) => setReqField(e.target.value as typeof reqField)}>
@@ -733,7 +733,7 @@ export function LeaveForm() {
 
   return (
     <form onSubmit={(e) => void submit(e)} aria-label={t("ছুটির আবেদন")}>
-      <div className="grid sm:grid-cols-2 gap-x-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
         <Field label={t("কবে থেকে")} htmlFor="lv-from">
           <input id="lv-from" className="input" type="date" value={fromDate}
             onChange={(e) => setFromDate(e.target.value)} />
@@ -876,7 +876,7 @@ export function AttendanceForm({ classes, studentsByClass, initialClassId, initi
 
   return (
     <div>
-      <div className="grid sm:grid-cols-2 gap-x-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
         <Field label={t("শ্রেণি")} htmlFor="att-class">
           <select id="att-class" className="select" value={classId} disabled={busy}
             onChange={(e) => switchTo(e.target.value, date)}>
@@ -1166,7 +1166,7 @@ export function MarksForm({ exams, subjects, classes, studentsByClass }: {
 
   return (
     <div>
-      <div className="grid sm:grid-cols-3 gap-x-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-4">
         <Field label={t("পরীক্ষা")} htmlFor="mk-exam">
           <select id="mk-exam" className="select" value={examId}
             onChange={(e) => setExamId(e.target.value)}>
@@ -1387,7 +1387,7 @@ export function AssignmentForm({ classes, subjects }: {
           placeholder={t("ইংরেজিতে লিখুন (ঐচ্ছিক — English মোডে দেখাবে)")}
           onChange={(e) => setDescriptionEn(e.target.value)} />
       </Field>
-      <div className="grid sm:grid-cols-2 gap-x-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
         <Field label={t("শ্রেণি")} htmlFor="asg-class">
           <select id="asg-class" className="select" value={classId}
             onChange={(e) => setClassId(e.target.value)}>
@@ -1462,7 +1462,7 @@ export function FeedbackForm({ submissionId, initialFeedback, initialFeedbackEn,
   return (
     <form onSubmit={(e) => void submit(e)} className="mt-3"
       aria-label={t("জমার ফিডব্যাক দিন")}>
-      <div className="grid sm:grid-cols-[1fr_120px] gap-x-4">
+      <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_120px] gap-x-4">
         <Field label={t("ফিডব্যাক")} htmlFor={`fb-${submissionId}`}>
           <input id={`fb-${submissionId}`} className="input" value={feedback}
             placeholder={t("শিক্ষার্থীর জন্য মন্তব্য…")}
@@ -1682,7 +1682,7 @@ export function StudentCreateForm({ classes }: { classes: Option[] }) {
 
   return (
     <form onSubmit={(e) => void submit(e)} aria-label={t("নতুন শিক্ষার্থী যুক্ত করুন")}>
-      <div className="grid sm:grid-cols-2 gap-x-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
         <Field label={t("শিক্ষার্থীর নাম")} htmlFor="st-name">
           <input id="st-name" className="input" value={form.name} onChange={set("name")} />
         </Field>
@@ -1854,7 +1854,7 @@ export function TeacherCreateForm() {
 
   return (
     <form onSubmit={(e) => void submit(e)} aria-label={t("নতুন শিক্ষক যুক্ত করুন")}>
-      <div className="grid sm:grid-cols-2 gap-x-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
         <Field label={t("শিক্ষকের নাম")} htmlFor="tc-name">
           <input id="tc-name" className="input" value={form.name} onChange={set("name")} />
         </Field>
@@ -1938,7 +1938,7 @@ export function GenerateInvoicesForm({ defaultMonth, defaultYear, defaultAmount 
 
   return (
     <form onSubmit={(e) => void submit(e)} aria-label={t("মাসিক ফির ইনভয়েস তৈরি করুন")}>
-      <div className="grid sm:grid-cols-3 gap-x-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-4">
         <Field label={t("মাস")} htmlFor="inv-month">
           <select id="inv-month" className="select" value={month}
             onChange={(e) => setMonth(e.target.value)}>
@@ -2093,7 +2093,7 @@ export function TeacherAssignForm({ teacherId, teacherName, subjects, classes,
   return (
     <form onSubmit={(e) => void save(e)}
       aria-label={t("{name}-এর শ্রেণি ও বিষয় বরাদ্দ", { name: teacherName })}>
-      <div className="grid gap-4 lg:grid-cols-2 items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 items-start">
         {checkboxGroup(t("বিষয় বেছে নিন"), subjects, subjectIds, setSubjectIds)}
         {checkboxGroup(t("শ্রেণি বেছে নিন"), classes, classIds, setClassIds)}
       </div>
@@ -2373,7 +2373,7 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
             admissionOpen: site.admissionOpen,
           }), t("✓ সেটিংস সংরক্ষিত হয়েছে — ওয়েবসাইটে এখনই দেখা যাবে।"));
         }}>
-          <div className="grid sm:grid-cols-2 gap-x-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
             <Field label={t("প্রতিষ্ঠানের নাম")} htmlFor="cms-name">
               <input id="cms-name" className="input" {...siteField("schoolName")} />
             </Field>
@@ -2404,7 +2404,7 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
             <textarea id="cms-principal-msg" className="textarea"
               {...siteField("principalMessage")} />
           </Field>
-          <div className="grid sm:grid-cols-3 gap-x-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-4">
             <Field label={t("মোট শিক্ষার্থী (পরিসংখ্যান)")} htmlFor="cms-stats-students">
               <input id="cms-stats-students" className="input" type="number"
                 inputMode="numeric" min={0} {...siteField("statsStudents")} />
@@ -2426,7 +2426,7 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
           </Field>
           <h3 className="text-base font-bold mt-6 mb-1">{t("English সংস্করণ (English মোডে দেখানো হয়)")}</h3>
           <p className="muted text-sm mb-3">{t("খালি রাখলে English মোডেও বাংলা লেখাটাই দেখানো হবে।")}</p>
-          <div className="grid sm:grid-cols-2 gap-x-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
             <Field label={t("ট্যাগলাইন (English)")} htmlFor="cms-tagline-en">
               <input id="cms-tagline-en" className="input" {...siteField("taglineEn")} />
             </Field>
@@ -2479,7 +2479,7 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
             setNotice({ title: "", titleEn: "", body: "", bodyEn: "", category: "GENERAL", pinned: false });
           }, t("✓ নোটিস প্রকাশিত হয়েছে।"));
         }}>
-          <div className="grid sm:grid-cols-2 gap-x-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
             <Field label={t("শিরোনাম")} htmlFor="ntc-title">
               <input id="ntc-title" className="input" value={notice.title}
                 onChange={(e) => setNotice((n) => ({ ...n, title: e.target.value }))} />
@@ -2560,7 +2560,7 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
             setGal({ title: "", titleEn: "", album: "", albumEn: "", imageUrl: "" });
           }, t("✓ গ্যালারিতে ছবি যুক্ত হয়েছে।"));
         }}>
-          <div className="grid sm:grid-cols-2 gap-x-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
             <Field label={t("ছবির শিরোনাম")} htmlFor="gal-title">
               <input id="gal-title" className="input" value={gal.title}
                 onChange={(e) => setGal((g) => ({ ...g, title: e.target.value }))} />
@@ -2571,7 +2571,7 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
                 onChange={(e) => setGal((g) => ({ ...g, album: e.target.value }))} />
             </Field>
           </div>
-          <div className="grid sm:grid-cols-2 gap-x-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
             <Field label={t("ছবির শিরোনাম (ইংরেজি)")} htmlFor="gal-title-en">
               <input id="gal-title-en" className="input" value={gal.titleEn}
                 onChange={(e) => setGal((g) => ({ ...g, titleEn: e.target.value }))} />
@@ -2629,7 +2629,7 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
             setEvt({ title: "", titleEn: "", description: "", descriptionEn: "", startsAt: "", location: "", locationEn: "" });
           }, t("✓ ইভেন্ট যুক্ত হয়েছে।"));
         }}>
-          <div className="grid sm:grid-cols-2 gap-x-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
             <Field label={t("ইভেন্টের নাম")} htmlFor="evt-title">
               <input id="evt-title" className="input" value={evt.title}
                 onChange={(e) => setEvt((v) => ({ ...v, title: e.target.value }))} />
@@ -2643,7 +2643,7 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
                 onChange={(e) => setEvt((v) => ({ ...v, startsAt: e.target.value }))} />
             </Field>
           </div>
-          <div className="grid sm:grid-cols-2 gap-x-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
             <Field label={t("ইভেন্টের শিরোনাম (ইংরেজি)")} htmlFor="evt-title-en">
               <input id="evt-title-en" className="input" value={evt.titleEn}
                 onChange={(e) => setEvt((v) => ({ ...v, titleEn: e.target.value }))} />
@@ -2696,7 +2696,7 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
             {t("নতুন শ্রেণি, বিষয় বা পরীক্ষা তৈরি করুন। তৈরি হলে শিক্ষক বরাদ্দ, উপস্থিতি ও নম্বর দেওয়ার জায়গায় সেগুলো দেখা যাবে।")}
           </p>
 
-          <div className="grid gap-6 lg:grid-cols-3 items-start">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 items-start">
             <form onSubmit={(e) => {
               e.preventDefault();
               const level = Number(newClass.level);

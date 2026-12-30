@@ -58,7 +58,7 @@ export default async function AdminFinancePage() {
         sub={t("মাসিক ফির ইনভয়েস তৈরি করুন, আদায় ও বকেয়া দেখুন, অফিসে নগদ পেমেন্ট যাচাই করুন।")}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
         <StatCard label={t("আদায় হয়েছে")} value={taka(collected, locale)}
           hint={t("{n}টি ইনভয়েস", { n: num(paid.length, locale) })} />
         <StatCard label={t("বকেয়া")} value={taka(dueTotal, locale)}

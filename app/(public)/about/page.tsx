@@ -96,7 +96,7 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <section aria-label={t("লক্ষ্য ও উদ্দেশ্য")} className="grid gap-4 md:grid-cols-2">
+      <section aria-label={t("লক্ষ্য ও উদ্দেশ্য")} className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="card p-6 sm:p-8">
           <div aria-hidden="true" className="text-3xl">🎯</div>
           <h2 className="mt-3 text-2xl font-bold">{t("আমাদের মিশন")}</h2>
@@ -117,7 +117,7 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <section aria-label={t("প্রতিষ্ঠানের পরিসংখ্যান")} className="grid gap-4 sm:grid-cols-3">
+      <section aria-label={t("প্রতিষ্ঠানের পরিসংখ্যান")} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
           label={t("মোট শিক্ষার্থী")}
           value={num(settings.statsStudents, locale)}
@@ -155,7 +155,7 @@ export default async function AboutPage() {
         </div>
 
         {teacherUsers.length > 0 ? (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {teacherUsers.map((teacher) => (
               <li key={teacher.id} className="card p-5">
                 <div className="flex items-center gap-4">
@@ -186,7 +186,7 @@ export default async function AboutPage() {
         <h2 className="mb-5 text-3xl font-bold">
           <span className="grad-text">{t("অবকাঠামো ও সুবিধা")}</span>
         </h2>
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FACILITIES.map((facility) => (
             <li key={facility.title} className="card p-6">
               <div aria-hidden="true" className="text-3xl">

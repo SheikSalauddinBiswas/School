@@ -238,7 +238,7 @@ export function AdmissionForm({
               {monogram(schoolName)}
             </span>
           </div>
-          <dl className="grid gap-4 p-6 sm:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-4 p-6 sm:grid-cols-2">
             <div>
               <dt className="text-xs font-bold uppercase tracking-wide opacity-70">{t("ট্র্যাকিং আইডি")}</dt>
               <dd className="mt-1 text-2xl font-bold" style={{ fontFamily: "var(--font-en)" }}>
@@ -462,7 +462,7 @@ export function AdmissionForm({
               aria-describedby={errors.applicantName ? "adm-name-error" : undefined}
             />
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field id="adm-class" label={t("আবেদনকৃত শ্রেণি *")} error={errors.classApplied}>
               <select
                 id="adm-class"
@@ -624,7 +624,7 @@ export function AdmissionForm({
           <p className="muted mb-4">
             {t("আবেদন ফি")} <strong>{taka(ADMISSION_FEE, locale)}</strong>{t("। এটি সিমুলেটেড পেমেন্ট — ডেমোতে প্রকৃত টাকা কাটা হয় না, মাধ্যম বাছাই করে এগিয়ে যান।")}
           </p>
-          <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label={t("পেমেন্ট মাধ্যম")}>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" role="radiogroup" aria-label={t("পেমেন্ট মাধ্যম")}>
             {paymentOptions.map((option) => {
               const active = fields.paymentMethod === option.value;
               return (
@@ -660,7 +660,7 @@ export function AdmissionForm({
             {reviewRows.map(([label, value], i) => (
               <div
                 key={label}
-                className="grid grid-cols-[130px_1fr] gap-3 px-4 py-3 sm:grid-cols-[200px_1fr]"
+                className="grid grid-cols-[130px_minmax(0,1fr)] gap-3 px-4 py-3 sm:grid-cols-[200px_minmax(0,1fr)]"
                 style={{ background: i % 2 ? "var(--chip)" : "transparent" }}
               >
                 <dt className="muted font-semibold">{label}</dt>
@@ -811,7 +811,7 @@ export function TrackForm() {
             </div>
             {statusBadge(result.status, locale)}
           </div>
-          <dl className="mt-5 grid gap-4 sm:grid-cols-2">
+          <dl className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <dt className="muted text-sm font-semibold">{t("শিক্ষার্থী")}</dt>
               <dd className="font-bold">{result.applicantName}</dd>
@@ -913,7 +913,7 @@ export function ContactForm() {
   return (
     <form onSubmit={submit} noValidate aria-label={t("যোগাযোগ ফর্ম")}>
       {formError ? <ErrorAlert message={formError} /> : null}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field id="contact-name" label={t("আপনার নাম *")} error={errors.name}>
           <input
             id="contact-name"
@@ -938,7 +938,7 @@ export function ContactForm() {
           />
         </Field>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field id="contact-phone" label={t("ফোন নম্বর (ঐচ্ছিক)")} error={errors.phone}>
           <input
             id="contact-phone"
@@ -1228,7 +1228,7 @@ export function TeachersFilter({ teachers }: { teachers: TeacherCardData[] }) {
           </button>
         </div>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((teacher) => (
             <li key={teacher.id} className="card p-5">
               <div className="flex items-center gap-4">

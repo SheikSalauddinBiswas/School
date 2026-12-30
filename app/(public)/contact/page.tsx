@@ -58,7 +58,7 @@ export default async function ContactPage() {
         )}
       />
 
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((card) => (
           <li key={card.title} className="card p-5">
             <div aria-hidden="true" className="text-3xl">
@@ -79,7 +79,7 @@ export default async function ContactPage() {
         ))}
       </ul>
 
-      <div className="mt-8 grid items-start gap-6 lg:grid-cols-2">
+      <div className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <section
           aria-label={t("ক্যাম্পাসের অবস্থান")}
           className="card relative min-h-[340px] overflow-hidden p-6"
@@ -111,7 +111,7 @@ export default async function ContactPage() {
                   📍
                 </span>
                 <span
-                  className="absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-1 text-sm font-bold text-white"
+                  className="absolute left-1/2 top-full mt-2 max-w-[240px] -translate-x-1/2 truncate whitespace-nowrap rounded-full px-4 py-1 text-sm font-bold text-white sm:max-w-none"
                   style={{ background: "#0B1120" }}
                 >
                   {settings.schoolName}

@@ -36,6 +36,8 @@ export interface Store {
 
   findUserByEmail(email: string): Promise<User | null>;
   findUserById(id: string): Promise<User | null>;
+  /** Batch lookup in one query (avoids N+1 on public teacher/student cards). */
+  findUsersByIds(ids: string[]): Promise<User[]>;
   createUser(u: User): Promise<User>;
   deleteUser(id: string): Promise<void>;
   /**

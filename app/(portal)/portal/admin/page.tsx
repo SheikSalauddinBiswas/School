@@ -100,7 +100,7 @@ export default async function AdminAnalyticsPage() {
         sub={t("আসসালামু আলাইকুম, {name} — প্রতিষ্ঠানের আজকের ({date}) সারসংক্ষেপ।", { name: loc(locale, session.name, session.nameEn), date: bnDate(today, locale) })}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-6">
         <StatCard label={t("মোট শিক্ষার্থী")} value={num(students.length, locale)}
           hint={t("{n}টি শ্রেণিতে", { n: num(classes.length, locale) })} />
         <StatCard label={t("মোট শিক্ষক")} value={num(teachers.length, locale)} />
@@ -130,7 +130,7 @@ export default async function AdminAnalyticsPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2 items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 items-start">
         <SectionCard title={t("শ্রেণিভিত্তিক শিক্ষার্থী")}
           action={{ href: "/portal/admin/students", label: t("শিক্ষার্থী ব্যবস্থাপনা") }}>
           {classCounts.every((c) => c.value === 0) ? (

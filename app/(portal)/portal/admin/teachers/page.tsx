@@ -44,7 +44,7 @@ export default async function AdminTeachersPage() {
         sub={t("নতুন শিক্ষক যুক্ত করুন এবং কার কোন শ্রেণি ও বিষয়ের দায়িত্ব আছে দেখুন।")}
       />
 
-      <div className="grid gap-4 sm:grid-cols-3 mb-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 mb-6">
         <StatCard label={t("মোট শিক্ষক")} value={num(teachers.length, locale)} />
         <StatCard label={t("বিভাগ")} value={num(departments, locale)} />
         <StatCard label={t("বরাদ্দ বাকি")} value={num(unassigned, locale)}

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Dock, NavLinks, ThemeToggle } from "@/components/chrome";
 import { LazyChatbot, LazyCommandPalette } from "@/components/lazy-chrome";
 import { loc } from "@/lib/content-i18n";
-import { num } from "@/lib/format";
+import { yearNum } from "@/lib/format";
 import { LanguageToggle } from "@/components/locale";
 import { monogram } from "@/components/ui";
 import { getSession, roleHome } from "@/lib/auth";
@@ -109,7 +109,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
           className="mx-auto max-w-[1220px] rounded-[28px] px-6 py-10 text-slate-200"
           style={{ background: "linear-gradient(140deg,#0B1120,#16244a 60%,#0e3a4d)" }}
         >
-          <div className="grid gap-8 md:grid-cols-[1.4fr_1fr_1fr]">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
             <div>
               <div className="flex items-center gap-3">
                 <span
@@ -136,7 +136,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
                 </p>
                 <p>
                   {t("ইমেইল:")}{" "}
-                  <a className="font-semibold text-white" href={`mailto:${settings.email}`}>
+                  <a className="break-all font-semibold text-white" href={`mailto:${settings.email}`}>
                     {settings.email}
                   </a>
                 </p>
@@ -173,7 +173,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
           <div className="mt-10 flex flex-col gap-2 border-t border-white/10 pt-5 text-sm text-slate-400 sm:flex-row sm:items-center sm:justify-between">
             <p>
               {t("© {year} {school}। সর্বস্বত্ব সংরক্ষিত।", {
-                year: num(new Date().getFullYear(), locale),
+                year: yearNum(new Date().getFullYear(), locale),
                 school: settings.schoolName,
               })}
             </p>

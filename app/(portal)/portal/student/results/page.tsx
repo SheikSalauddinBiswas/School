@@ -55,7 +55,7 @@ export default async function StudentResultsPage() {
           })}
         />
 
-        <div className="grid gap-4 sm:grid-cols-3 mb-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 mb-6">
           <StatCard label={t("সর্বশেষ GPA")} value={gpaText(latest.gpa, locale)}
             hint={locField(locale, latest.exam, "name")} />
           <StatCard label={t("পরীক্ষা হয়েছে")} value={num(bundle.byExam.length, locale)}
@@ -65,7 +65,7 @@ export default async function StudentResultsPage() {
             hint={t("সব পরীক্ষার মধ্যে")} />
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-2 mb-6">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 mb-6">
           <SectionCard title={t("GPA তুলনা")}>
             <BarChart
               data={bundle.byExam.map((x) => ({

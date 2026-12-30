@@ -55,6 +55,10 @@ export class MemoryStore implements Store {
     return this.data.users.find((u) => u.email.toLowerCase() === email.toLowerCase()) ?? null;
   }
   async findUserById(id: string) { return this.data.users.find((u) => u.id === id) ?? null; }
+  async findUsersByIds(ids: string[]) {
+    const wanted = new Set(ids);
+    return this.data.users.filter((u) => wanted.has(u.id));
+  }
   async createUser(u: User) {
     const user = { ...u, email: u.email.toLowerCase() };
     if (this.data.users.some((x) => x.id === user.id)) throw uniqueError("User id");

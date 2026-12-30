@@ -86,7 +86,7 @@ export default async function AdminAuditPage() {
         sub={t("সব কার্যক্রমের রেকর্ড, ছুটি ও প্রোফাইল বদলের অনুমোদন, যোগাযোগের বার্তা এবং ডেটা এক্সপোর্ট।")}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
         <StatCard label={t("অডিট রেকর্ড (দেখানো হচ্ছে)")} value={num(sortedAudit.length, locale)}
           hint={audit.length > sortedAudit.length
             ? t("সর্বশেষ {shown}টি দেখানো হচ্ছে (মোট {total}টি)", { shown: num(sortedAudit.length, locale), total: num(audit.length, locale) })
@@ -104,7 +104,7 @@ export default async function AdminAuditPage() {
         <BackupExportButton />
       </SectionCard>
 
-      <div className="grid gap-4 lg:grid-cols-2 items-start mt-6">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 items-start mt-6">
         <SectionCard title={t("ছুটির অনুমোদন ({n}টি অপেক্ষমাণ)", { n: num(pendingLeave.length, locale) })}>
           {leave.length === 0 ? (
             <p className="muted">{t("এখনো কোনো ছুটির আবেদন আসেনি।")}</p>

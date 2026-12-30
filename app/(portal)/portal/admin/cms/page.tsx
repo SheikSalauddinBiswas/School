@@ -34,7 +34,7 @@ export default async function AdminCmsPage() {
         sub={t("প্রতিষ্ঠানের তথ্য, নোটিস, গ্যালারি, ইভেন্ট এবং শ্রেণি/বিষয়/পরীক্ষা এখান থেকে হালনাগাদ করুন — সংরক্ষণ করলেই পাবলিক ওয়েবসাইটে দেখা যাবে।")}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
         <StatCard label={t("প্রতিষ্ঠান")} value={settings.schoolName}
           hint={settings.admissionOpen ? t("অনলাইন ভর্তি চালু") : t("অনলাইন ভর্তি বন্ধ")} />
         <StatCard label={t("নোটিস")} value={num(notices.length, locale)} />

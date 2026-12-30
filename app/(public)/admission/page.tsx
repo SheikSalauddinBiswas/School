@@ -64,7 +64,7 @@ export default async function AdmissionPage() {
         )}
       />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[340px_1fr]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
         <aside className="order-2 space-y-4 lg:order-1">
           <section aria-label={t("আবেদনের ধাপসমূহ")} className="card p-5 sm:p-6">
             <div className="flex items-center justify-between gap-3">

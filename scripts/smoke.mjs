@@ -620,6 +620,21 @@ check("hero slider present with carousel semantics + controls",
   bnHome.text.includes('aria-roledescription="carousel"') &&
   bnHome.text.includes("hero-slider") &&
   (bnHome.text.match(/aria-roledescription="slide"/g) ?? []).length >= 4);
+// Mobile overflow guard: hero grid must cap its column at
+// minmax(0,1fr) (grid-cols-1) and slider dots must flex-shrink —
+// the implicit auto column + fixed 44px dots (356px min-content)
+// clipped the hero off the right edge at 320-390px.
+check("hero cannot overflow phones (grid-cols-1 + flexible dots)",
+  bnHome.text.includes("grid grid-cols-1 items-center") &&
+  bnHome.text.includes("max-w-[44px] flex-1") &&
+  bnHome.text.includes("hero-slider relative w-full min-w-0 max-w-full") &&
+  !bnHome.text.includes("w-screen"));
+check("footer year has no thousands separator (EN or BN)",
+  !enHome.text.includes("2,026") && !bnHome.text.includes("২,০২৬") &&
+  /© 20\d\d/.test(enHome.text));
+const gallerySvg = await req("/gallery/lab.svg");
+check("gallery placeholder image has no baked Bangla text",
+  gallerySvg.status === 200 && !banglaRe.test(gallerySvg.text));
 check("hero slider bilingual slide text",
   bnHome.text.includes("ভর্তি চলছে — অনলাইনে আবেদন") &&
   enHome.text.includes("Admission Open — Apply Online") &&

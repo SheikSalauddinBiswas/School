@@ -43,14 +43,14 @@ export default async function AdminStudentsPage() {
         sub={t("নতুন শিক্ষার্থী যুক্ত করুন, তালিকা দেখুন এবং শিক্ষাবর্ষ শেষে শ্রেণি প্রমোশন দিন।")}
       />
 
-      <div className="grid gap-4 sm:grid-cols-3 mb-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 mb-6">
         <StatCard label={t("মোট শিক্ষার্থী")} value={num(students.length, locale)} />
         <StatCard label={t("শ্রেণি")} value={num(classes.length, locale)} />
         <StatCard label={t("গড় প্রতি শ্রেণি")}
           value={num(classes.length ? Math.round(students.length / classes.length) : 0, locale)} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2 items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 items-start">
         <SectionCard title={t("নতুন শিক্ষার্থী যুক্ত করুন")}>
           <StudentCreateForm
             classes={sortedClasses.map((c) => ({ id: c.id, label: classLabel(classes, c.id, locale) }))}

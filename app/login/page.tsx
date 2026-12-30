@@ -7,6 +7,7 @@ import { LanguageToggle } from "@/components/locale";
 import { monogram } from "@/components/ui";
 import { getSession } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
+import { yearNum } from "@/lib/format";
 import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { isDemoMode } from "@/lib/store";
@@ -100,7 +101,7 @@ export default async function LoginPage({
 
       <footer className="pb-2 text-center text-sm">
         <p className="muted">
-          © {new Date().getFullYear()} {settings.schoolName} · Design &amp; Developed by Dhara Dev
+          © {yearNum(new Date().getFullYear(), locale)} {settings.schoolName} · Design &amp; Developed by Dhara Dev
         </p>
       </footer>
     </main>

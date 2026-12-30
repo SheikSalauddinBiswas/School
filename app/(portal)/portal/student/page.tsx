@@ -68,7 +68,7 @@ export default async function StudentDashboardPage() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
         <StatCard label={t("উপস্থিতির হার")} value={`${num(bundle.attendancePct, locale)}%`}
           hint={t("{n} দিনের রেকর্ড", { n: num(bundle.attendance.length, locale) })} />
         <StatCard label={t("সর্বশেষ GPA")}
@@ -82,7 +82,7 @@ export default async function StudentDashboardPage() {
           hint={pendingAssignments ? t("জমা দেওয়ার অপেক্ষায়") : t("সব জমা দেওয়া হয়েছে")} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <SectionCard title={t("আমার উপস্থিতি")}>
           <Donut pct={bundle.attendancePct} label={t("উপস্থিতির হার")} locale={locale} />
           <p className="muted text-sm mt-3">

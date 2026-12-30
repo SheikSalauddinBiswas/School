@@ -39,7 +39,7 @@ export default async function StudentFeesPage() {
         })}
       />
 
-      <div className="grid gap-4 sm:grid-cols-3 mb-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 mb-6">
         <StatCard label={t("মোট বকেয়া")} value={taka(bundle.dueTotal, locale)}
           hint={bundle.due.length
             ? t("{n}টি ইনভয়েস বাকি", { n: num(bundle.due.length, locale) })

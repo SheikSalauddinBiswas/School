@@ -34,7 +34,7 @@ export default async function StudentAssignmentsPage() {
         sub={t("শিক্ষকের দেওয়া কাজ এখান থেকে জমা দিন, ফিডব্যাকও এখানেই পাবেন।")}
       />
 
-      <div className="grid gap-4 sm:grid-cols-3 mb-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 mb-6">
         <StatCard label={t("মোট অ্যাসাইনমেন্ট")} value={num(assignments.length, locale)} />
         <StatCard label={t("জমা দেওয়া হয়েছে")} value={num(done, locale)} />
         <StatCard label={t("লাইব্রেরির বই")}

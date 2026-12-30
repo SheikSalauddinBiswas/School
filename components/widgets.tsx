@@ -116,7 +116,7 @@ export function HeroVisual({ mark = "CM", stats = [], admissionOpen = true }: {
       aria-roledescription="carousel"
       aria-label={t("হিরো স্লাইডার")}
       tabIndex={0}
-      className="hero-slider relative outline-none"
+      className="hero-slider relative w-full min-w-0 max-w-full outline-none"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -129,7 +129,7 @@ export function HeroVisual({ mark = "CM", stats = [], admissionOpen = true }: {
       }}
     >
       <div
-        className="overflow-hidden rounded-[24px]"
+        className="max-w-full overflow-hidden rounded-[24px]"
         style={{ touchAction: "pan-y" }}
         onPointerDown={(e) => { touchX.current = e.clientX; }}
         onPointerMove={(e) => {
@@ -160,7 +160,7 @@ export function HeroVisual({ mark = "CM", stats = [], admissionOpen = true }: {
               className="w-full shrink-0"
             >
               <div
-                className="card flex h-[330px] flex-col p-6 sm:h-[310px]"
+                className="card flex h-[330px] min-w-0 flex-col p-5 sm:h-[310px] sm:p-6"
                 style={{ background: slide.bg }}
               >
                 <div className="flex items-center gap-4">
@@ -175,7 +175,7 @@ export function HeroVisual({ mark = "CM", stats = [], admissionOpen = true }: {
                     {slide.icon}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-lg font-bold leading-snug">{slide.title}</div>
+                    <div className="break-words text-lg font-bold leading-snug">{slide.title}</div>
                     <div className="muted mt-1 text-sm leading-snug">{slide.text}</div>
                   </div>
                 </div>
@@ -183,8 +183,8 @@ export function HeroVisual({ mark = "CM", stats = [], admissionOpen = true }: {
                   <>
                     <div className="mt-6 grid grid-cols-3 gap-3 text-center">
                       {stats.map((stat) => (
-                        <div key={stat.label} className="rounded-2xl p-3" style={{ background: "var(--chip)" }}>
-                          <div className="text-lg font-bold">{stat.value}</div>
+                        <div key={stat.label} className="min-w-0 rounded-2xl p-3" style={{ background: "var(--chip)" }}>
+                          <div className="break-words text-lg font-bold">{stat.value}</div>
                           <div className="muted text-xs font-semibold">{t(stat.label)}</div>
                         </div>
                       ))}
@@ -226,7 +226,7 @@ export function HeroVisual({ mark = "CM", stats = [], admissionOpen = true }: {
         >
           <span aria-hidden="true">‹</span>
         </button>
-        <div className="flex items-center gap-1" role="tablist" aria-label={t("হিরো স্লাইডার")}>
+        <div className="flex min-w-0 flex-1 items-center justify-center gap-1" role="tablist" aria-label={t("হিরো স্লাইডার")}>
           {slides.map((slide, i) => (
             <button
               key={slide.title}
@@ -235,8 +235,8 @@ export function HeroVisual({ mark = "CM", stats = [], admissionOpen = true }: {
               aria-selected={i === index}
               aria-label={t("স্লাইড {n}", { n: num(i + 1, locale) })}
               onClick={() => go(i)}
-              className="grid place-items-center"
-              style={{ width: 44, height: 44 }}
+              className="grid min-w-0 max-w-[44px] flex-1 place-items-center"
+              style={{ height: 44 }}
             >
               <span
                 aria-hidden="true"

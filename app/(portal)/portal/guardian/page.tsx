@@ -91,7 +91,7 @@ export default async function GuardianDashboardPage() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
         <StatCard label={t("সন্তান")} value={childName}
           hint={t("{class} · রোল {roll}", {
             class: classLabel(bundle.classes, student.classId, locale),
@@ -108,7 +108,7 @@ export default async function GuardianDashboardPage() {
             : t("সব পরিশোধিত")} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2 items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 items-start">
         <SectionCard title={t("{child}-এর উপস্থিতি", { child: childName })}>
           <Donut pct={bundle.attendancePct} label={t("উপস্থিতির হার")} locale={locale} />
           <p className="muted text-sm mt-3">
@@ -299,7 +299,7 @@ export default async function GuardianDashboardPage() {
         </SectionCard>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2 items-start mt-6">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 items-start mt-6">
         <SectionCard title={t("{child}-এর ছুটির আবেদন", { child: childName })}>
           <LeaveList items={childLeave} />
         </SectionCard>
@@ -318,7 +318,7 @@ export default async function GuardianDashboardPage() {
         </SectionCard>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2 items-start mt-6">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 items-start mt-6">
         <SectionCard title={t("সর্বশেষ নোটিস")}
           action={{ href: "/notices", label: t("সব নোটিস") }}>
           <NoticeList notices={notices} limit={3} />

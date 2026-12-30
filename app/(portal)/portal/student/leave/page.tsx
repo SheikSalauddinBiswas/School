@@ -23,7 +23,7 @@ export default async function StudentLeavePage() {
         title={t("ছুটির আবেদন")}
         sub={t("অসুস্থতা বা জরুরি প্রয়োজনে ছুটির আবেদন করুন। সিদ্ধান্ত হলে এখানেই দেখতে পাবেন।")}
       />
-      <div className="grid gap-4 lg:grid-cols-2 items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 items-start">
         <SectionCard title={t("নতুন আবেদন")}>
           <LeaveForm />
         </SectionCard>

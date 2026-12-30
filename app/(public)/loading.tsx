@@ -11,7 +11,7 @@ export default async function PublicLoading() {
   return (
     <div aria-label={t("পেজ লোড হচ্ছে")} aria-busy="true" className="space-y-6">
       <div className="skeleton" style={{ minHeight: 180 }} />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[0, 1, 2].map((i) => (
           <div key={i} className="skeleton" style={{ minHeight: 150 }} />
         ))}

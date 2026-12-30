@@ -60,7 +60,7 @@ export default async function TeacherDashboardPage() {
         })}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
         <StatCard label={t("আমার শ্রেণি")} value={num(ownClasses.length, locale)}
           hint={ownClasses.map((c) => classLabel(classes, c.id, locale)).join(", ")
             || t("কোনো শ্রেণি বরাদ্দ নেই")} />
@@ -75,7 +75,7 @@ export default async function TeacherDashboardPage() {
           hint={t("মোট প্রকাশিত কাজ")} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2 items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 items-start">
         <SectionCard title={t("আজকের উপস্থিতি (আমার শ্রেণি)")}
           action={{ href: "/portal/teacher/attendance", label: t("উপস্থিতি নিন") }}>
           {todayByClass.length === 0 ? (

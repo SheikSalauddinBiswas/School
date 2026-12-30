@@ -49,7 +49,7 @@ export default async function StudentIdCardPage() {
         sub={t("কার্ডটিতে ক্লিক করলে পেছনের দিক (QR কোড ও জরুরি যোগাযোগ) দেখা যাবে।")}
       />
 
-      <div className="grid gap-6 lg:grid-cols-2 items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 items-start">
         <div className="view-in">
           <FlipIdCard
             name={name}

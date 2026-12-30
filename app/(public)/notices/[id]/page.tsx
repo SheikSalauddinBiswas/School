@@ -118,7 +118,7 @@ export default async function NoticeDetailPage({
           <h2 className="mb-4 text-2xl font-bold">
             <span className="grad-text">{t("একই বিভাগের অন্য নোটিস")}</span>
           </h2>
-          <ul className="grid gap-4 sm:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {related.map((item) => (
               <li key={item.id}>
                 <Link href={`/notices/${item.id}`} className="card block h-full p-5">

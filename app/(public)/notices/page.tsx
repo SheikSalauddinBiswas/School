@@ -145,7 +145,7 @@ export default async function NoticesPage({
           cta={t("সব নোটিস দেখুন")}
         />
       ) : (
-        <ul className="grid gap-4 md:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {shown.map((notice) => (
             <li key={notice.id}>
               <Link href={`/notices/${notice.id}`} className="card block h-full p-5 sm:p-6">

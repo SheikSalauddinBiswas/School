@@ -101,9 +101,13 @@ export const listCachedTeacherCards = cached(
   async (): Promise<TeacherCard[]> => {
     const store = await getStore();
     const teachers = await store.listTeachers();
-    return Promise.all(
-      teachers.map(async (teacher) => {
-        const user = await store.findUserById(teacher.userId);
+    // One batched user query instead of one per teacher: on a cold
+    // cache miss (first /academics visit after deploy) the N+1 round
+    // trips to Neon were the slow path.
+    const users = await store.findUsersByIds(teachers.map((t) => t.userId));
+    const userById = new Map(users.map((u) => [u.id, u]));
+    return teachers.map((teacher) => {
+        const user = userById.get(teacher.userId);
         return {
           id: teacher.id,
           name: user?.name ?? "",
@@ -116,8 +120,7 @@ export const listCachedTeacherCards = cached(
           subjectIds: teacher.subjectIds,
           classIds: teacher.classIds,
         };
-      }),
-    );
+      });
   },
 );
 
@@ -152,15 +155,16 @@ export const listCachedTopStudents = cached(
       list.push(row);
       resultsByStudent.set(row.studentId, list);
     }
-    const ranked = await Promise.all(
-      students.map(async (student) => {
+    const users = await store.findUsersByIds(students.map((st) => st.userId));
+    const userById = new Map(users.map((u) => [u.id, u]));
+    const ranked = students.map((student) => {
         const results = resultsByStudent.get(student.id) ?? [];
         const examIds = Array.from(new Set(results.map((r) => r.examId)));
         const gpas = examIds
           .map((examId) => results.filter((r) => r.examId === examId))
           .filter((rows) => rows.length >= 4)
           .map((rows) => overallGpa(rows));
-        const user = await store.findUserById(student.userId);
+        const user = userById.get(student.userId);
         const classRoom = classes.find((c) => c.id === student.classId);
         return {
           id: student.id,
@@ -171,8 +175,7 @@ export const listCachedTopStudents = cached(
           classNameEn: classRoom?.nameEn ?? "",
           section: classRoom?.section ?? student.section,
         };
-      }),
-    );
+      });
     return ranked
       .filter((s) => s.gpa > 0)
       .sort((a, b) => b.gpa - a.gpa)
