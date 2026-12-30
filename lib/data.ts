@@ -1,10 +1,21 @@
 import { getStore } from "./store";
 import { attendancePct, overallGpa } from "./grades";
+import { getLocale } from "./i18n-server";
+import { localizedSettings } from "./settings-i18n";
 import type { Student } from "./types";
 
+/**
+ * Site settings rendered in the visitor's language: English mode swaps
+ * in the *En CMS fields (Bangla fallback when empty). Admin CMS reads
+ * the raw settings through the store so both languages stay editable.
+ */
 export async function getSettings() {
   const store = await getStore();
-  return store.getSettings();
+  const [settings, locale] = await Promise.all([
+    store.getSettings(),
+    getLocale(),
+  ]);
+  return localizedSettings(settings, locale);
 }
 
 export async function studentBundle(student: Student) {

@@ -96,6 +96,11 @@ export interface SiteSettings {
   id: string; schoolName: string; tagline: string; address: string; phone: string;
   email: string; principalName: string; principalMessage: string;
   heroTitle: string; heroSubtitle: string; tickerText: string;
+  /* English counterparts of the seeded/CMS settings text above.
+     Empty string = fall back to the Bangla field in English mode. */
+  taglineEn: string; addressEn: string;
+  principalNameEn: string; principalMessageEn: string;
+  heroTitleEn: string; heroSubtitleEn: string; tickerTextEn: string;
   admissionOpen: boolean; monthlyFeeDefault: number;
   statsStudents: number; statsTeachers: number; statsPassRate: number;
 }

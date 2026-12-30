@@ -547,6 +547,32 @@ check("English locale html lang=en", enHome.text.includes('lang="en"'));
 check("English nav on home", enHome.text.includes("Home") && enHome.text.includes("Admission"));
 check("no Bangla nav leftovers on English home",
   !enHome.text.includes(">হোম<") && !enHome.text.includes(">ভর্তি<"));
+// Seeded/CMS settings text must switch too (hero, ticker, principal, footer)
+check("English hero headline + subtitle on home",
+  enHome.text.includes("The Digital Campus of the Next Generation") &&
+  enHome.text.includes("Admission, notices, results, attendance and fees"));
+check("English ticker on home",
+  enHome.text.includes("Admission open for the 2027 academic year"));
+check("English principal name + message on home",
+  enHome.text.includes("Professor Dr. Mahmudul Hasan") &&
+  enHome.text.includes("Dear students and guardians"));
+check("English footer address + Latin-digit phone on home",
+  enHome.text.includes("123, College Road, Chattogram") &&
+  enHome.text.includes("01800-000000"));
+check("no Bangla hero/ticker/principal leftovers on English home",
+  !enHome.text.includes("আগামী প্রজন্মের ডিজিটাল ক্যাম্পাস") &&
+  !enHome.text.includes("ভর্তি চলছে — অনলাইনে আবেদন করুন") &&
+  !enHome.text.includes("অধ্যাপক ড. মাহমুদুল হাসান"));
+check("Bangla home keeps Bangla hero + ticker",
+  bnHome.text.includes("আগামী প্রজন্মের ডিজিটাল ক্যাম্পাস") &&
+  bnHome.text.includes("ভর্তি চলছে"));
+// Brand must never be clipped: wrapping header + break-words brand name,
+// no line-clamp/truncate on the brand text (layout regression guard).
+check("header brand cannot clip (flex-wrap + break-words, no line-clamp)",
+  enHome.text.includes("flex-wrap") &&
+  enHome.text.includes("break-words") &&
+  !/line-clamp-2[^"]*">CampusMark/.test(enHome.text) &&
+  enHome.text.includes("CampusMark"));
 for (const path of ["/about", "/academics", "/notices", "/gallery", "/admission", "/contact", "/login"]) {
   const r = await req(path, { cookie: en });
   check(`EN GET ${path} 200 + lang=en`, r.status === 200 && r.text.includes('lang="en"'), `got ${r.status}`);

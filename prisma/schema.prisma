@@ -467,6 +467,13 @@ model SiteSettings {
   heroTitle         String
   heroSubtitle      String
   tickerText        String
+  taglineEn         String  @default("")
+  addressEn         String  @default("")
+  principalNameEn   String  @default("")
+  principalMessageEn String @default("")
+  heroTitleEn       String  @default("")
+  heroSubtitleEn    String  @default("")
+  tickerTextEn      String  @default("")
   admissionOpen     Boolean @default(true)
   monthlyFeeDefault Int     @default(3000)
   statsStudents     Int     @default(1088)

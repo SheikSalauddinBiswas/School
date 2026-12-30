@@ -57,6 +57,16 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     "ভর্তি, নোটিস, রেজাল্ট, উপস্থিতি ও ফি — সবকিছু একটাই স্মার্ট প্ল্যাটফর্মে। শিক্ষার্থী, শিক্ষক ও অভিভাবকের জন্য আলাদা নিরাপদ পোর্টাল।",
   tickerText:
     "২০২৭ শিক্ষাবর্ষে ভর্তি চলছে — অনলাইনে আবেদন করুন  •  বার্ষিক পরীক্ষার রুটিন প্রকাশিত হয়েছে  •  ডিসেম্বরের ফি জমা দেওয়ার শেষ তারিখ ৩১ ডিসেম্বর",
+  taglineEn: "School & College — Futuristic Digital Campus",
+  addressEn: "123, College Road, Chattogram",
+  principalNameEn: "Professor Dr. Mahmudul Hasan",
+  principalMessageEn:
+    "Dear students and guardians, by combining technology with human values we are building the digital campus of the next generation. Every student's progress is now transparent, measurable, and right in the guardian's hand.",
+  heroTitleEn: "The Digital Campus of the Next Generation",
+  heroSubtitleEn:
+    "Admission, notices, results, attendance and fees — everything on one smart platform, with separate secure portals for students, teachers and guardians.",
+  tickerTextEn:
+    "Admission open for the 2027 academic year — apply online  •  Annual exam routine published  •  Last date to pay December fees: 31 December",
   admissionOpen: true,
   monthlyFeeDefault: 3000,
   statsStudents: 1088,

@@ -3,6 +3,7 @@ import { ContactForm } from "@/components/forms-public";
 import { PageHead } from "@/components/ui";
 import { getSettings } from "@/lib/data";
 import { translator } from "@/lib/i18n";
+import { localizeDigits } from "@/lib/settings-i18n";
 import { getLocale } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ContactPage() {
   const t = translator(await getLocale());
   const settings = await getSettings();
-  const telHref = `tel:${settings.phone.replace(/[^+\d]/g, "")}`;
+  const telHref = `tel:${localizeDigits(settings.phone, "en").replace(/[^+\d]/g, "")}`;
 
   const cards = [
     {

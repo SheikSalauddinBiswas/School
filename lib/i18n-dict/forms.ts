@@ -596,4 +596,14 @@ export const dict: Record<string, string> = {
   "🔑 শিক্ষার্থীর লগইন তথ্য — এখনই সংরক্ষণ করুন":
     "🔑 Student login details — save them now",
   "🧾 রসিদ দেখুন / প্রিন্ট": "🧾 View / print receipt",
+  "English সংস্করণ (English মোডে দেখানো হয়)": "English versions (shown in English mode)",
+  "খালি রাখলে English মোডেও বাংলা লেখাটাই দেখানো হবে।":
+    "Leave blank to show the Bangla text in English mode too.",
+  "ট্যাগলাইন (English)": "Tagline (English)",
+  "ঠিকানা (English)": "Address (English)",
+  "অধ্যক্ষের নাম (English)": "Principal's name (English)",
+  "অধ্যক্ষের বার্তা (English)": "Principal's message (English)",
+  "হোমপেজের প্রধান শিরোনাম (English)": "Homepage main heading (English)",
+  "হোমপেজের উপ-শিরোনাম (English)": "Homepage sub-heading (English)",
+  "টিকার বার্তা (English)": "Ticker message (English)",
 };

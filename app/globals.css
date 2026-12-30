@@ -118,6 +118,20 @@ html[data-theme="dark"] .note-warning { background: rgba(245, 158, 11, 0.2); col
   font-size: 1.1rem; transition: transform 0.15s;
 }
 .icon-btn:active { transform: scale(0.9); }
+@media (max-width: 639px) {
+  .icon-btn { width: 40px; height: 40px; border-radius: 12px; }
+  .header-cta { padding: 7px 12px; font-size: 0.88rem; }
+}
+/* Below 480px the Portal/Login CTA is a compact 40px icon (label returns
+   above 480px) so search + language + theme + Portal and the full brand
+   name fit one row at 360px; at 320px the header wraps instead of
+   clipping the brand. */
+@media (max-width: 479px) {
+  .header-cta {
+    width: 40px; height: 40px; min-height: 40px; padding: 0;
+    border-radius: 12px; font-size: 1.05rem; flex-shrink: 0;
+  }
+}
 
 .input, .select, .textarea {
   width: 100%; padding: 12px 14px; border-radius: 14px;

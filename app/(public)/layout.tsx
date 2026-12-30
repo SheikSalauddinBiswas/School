@@ -6,6 +6,7 @@ import { monogram } from "@/components/ui";
 import { getSession, roleHome } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
 import { translator } from "@/lib/i18n";
+import { localizeDigits } from "@/lib/settings-i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { storeMode } from "@/lib/store";
 
@@ -44,18 +45,18 @@ export default async function PublicLayout({ children }: { children: ReactNode }
       </div>
 
       <header className="sticky top-0 z-50 px-2 pt-2 no-print sm:px-3 sm:pt-3">
-        <div className="glass mx-auto flex max-w-[1220px] items-center gap-1.5 rounded-3xl px-2 py-2 shadow-[var(--shadow)] min-[480px]:gap-2 sm:gap-3 sm:px-4">
-          <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-3" aria-label={t("{school} — হোম", { school: settings.schoolName })}>
+        <div className="glass mx-auto flex max-w-[1220px] flex-wrap items-center gap-x-1.5 gap-y-2 rounded-3xl px-2 py-2 shadow-[var(--shadow)] min-[480px]:gap-x-2 sm:gap-x-3 sm:px-4">
+          <Link href="/" className="flex min-w-0 flex-[1_1_148px] items-center gap-2 sm:gap-3" aria-label={t("{school} — হোম", { school: settings.schoolName })}>
             <span
               aria-hidden="true"
-              className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-2xl text-sm font-bold text-white min-[480px]:h-[46px] min-[480px]:w-[46px] min-[480px]:text-base"
+              className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-2xl text-sm font-bold text-white min-[480px]:h-[46px] min-[480px]:w-[46px] min-[480px]:text-base"
               style={{ background: "var(--grad)", fontFamily: "var(--font-en)" }}
             >
               {mark}
             </span>
             <span className="min-w-0 leading-tight">
               <span
-                className="line-clamp-2 text-[0.95rem] font-bold leading-tight min-[480px]:text-base sm:text-lg"
+                className="break-words text-[0.92rem] font-bold leading-tight min-[480px]:text-base sm:text-lg"
                 style={{ fontFamily: "var(--font-en)" }}
               >
                 {settings.schoolName}
@@ -70,17 +71,29 @@ export default async function PublicLayout({ children }: { children: ReactNode }
             <NavLinks />
           </nav>
 
-          <div className="ml-auto flex shrink-0 items-center gap-1.5 min-[480px]:gap-2 min-[1025px]:ml-0">
+          <div className="ml-auto flex shrink-0 items-center gap-1 min-[480px]:gap-2 min-[1025px]:ml-0">
             <CommandPalette />
             <LanguageToggle />
             <ThemeToggle />
             {session ? (
-              <Link href={roleHome(session.role)} className="btn btn-primary btn-sm">
-                {t("পোর্টাল")}
+              <Link
+                href={roleHome(session.role)}
+                className="btn btn-primary btn-sm header-cta"
+                aria-label={t("পোর্টাল")}
+                title={t("পোর্টাল")}
+              >
+                <span aria-hidden="true" className="min-[480px]:hidden">◉</span>
+                <span className="hidden min-[480px]:inline">{t("পোর্টাল")}</span>
               </Link>
             ) : (
-              <Link href="/login" className="btn btn-primary btn-sm">
-                {t("লগইন")}
+              <Link
+                href="/login"
+                className="btn btn-primary btn-sm header-cta"
+                aria-label={t("লগইন")}
+                title={t("লগইন")}
+              >
+                <span aria-hidden="true" className="min-[480px]:hidden">◉</span>
+                <span className="hidden min-[480px]:inline">{t("লগইন")}</span>
               </Link>
             )}
           </div>
@@ -115,7 +128,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
                 <p>{settings.address}</p>
                 <p>
                   {t("ফোন:")}{" "}
-                  <a className="font-semibold text-white" href={`tel:${settings.phone.replace(/[^+\d]/g, "")}`}>
+                  <a className="font-semibold text-white" href={`tel:${localizeDigits(settings.phone, "en").replace(/[^+\d]/g, "")}`}>
                     {settings.phone}
                   </a>
                 </p>

@@ -1,5 +1,6 @@
 import { taka } from "@/lib/format";
 import { translator } from "@/lib/i18n";
+import { localizedSettings } from "@/lib/settings-i18n";
 import { localeFromRequest } from "@/lib/i18n-server";
 import { fail, ok, rateLimit } from "@/lib/api";
 import { getStore, isDemoMode } from "@/lib/store";
@@ -18,7 +19,8 @@ export async function POST(req: Request) {
   if (!parsed.success) return fail(400, "invalid_input", t("প্রশ্ন লিখুন।"));
   const q = parsed.data.message.toLowerCase();
   const store = await getStore();
-  const [settings, notices] = await Promise.all([store.getSettings(), store.listNotices()]);
+  const [rawSettings, notices] = await Promise.all([store.getSettings(), store.listNotices()]);
+  const settings = localizedSettings(rawSettings, locale);
   // Match both Bangla and English keywords, whatever the reply locale.
   const has = (...words: string[]) => words.some((w) => q.includes(w));
 

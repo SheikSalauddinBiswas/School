@@ -2272,6 +2272,13 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
     heroTitle: settings.heroTitle,
     heroSubtitle: settings.heroSubtitle,
     tickerText: settings.tickerText,
+    taglineEn: settings.taglineEn,
+    addressEn: settings.addressEn,
+    principalNameEn: settings.principalNameEn,
+    principalMessageEn: settings.principalMessageEn,
+    heroTitleEn: settings.heroTitleEn,
+    heroSubtitleEn: settings.heroSubtitleEn,
+    tickerTextEn: settings.tickerTextEn,
     monthlyFeeDefault: String(settings.monthlyFeeDefault),
     admissionOpen: settings.admissionOpen,
   });
@@ -2346,6 +2353,13 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
             heroTitle: site.heroTitle.trim(),
             heroSubtitle: site.heroSubtitle.trim(),
             tickerText: site.tickerText.trim(),
+            taglineEn: site.taglineEn.trim(),
+            addressEn: site.addressEn.trim(),
+            principalNameEn: site.principalNameEn.trim(),
+            principalMessageEn: site.principalMessageEn.trim(),
+            heroTitleEn: site.heroTitleEn.trim(),
+            heroSubtitleEn: site.heroSubtitleEn.trim(),
+            tickerTextEn: site.tickerTextEn.trim(),
             monthlyFeeDefault: fee,
             admissionOpen: site.admissionOpen,
           }), t("✓ সেটিংস সংরক্ষিত হয়েছে — ওয়েবসাইটে এখনই দেখা যাবে।"));
@@ -2400,6 +2414,32 @@ export function CmsForms({ settings, notices, gallery, events, academics }: {
           </Field>
           <Field label={t("টিকার বার্তা (উপরে চলমান লেখা)")} htmlFor="cms-ticker">
             <textarea id="cms-ticker" className="textarea" {...siteField("tickerText")} />
+          </Field>
+          <h3 className="text-base font-bold mt-6 mb-1">{t("English সংস্করণ (English মোডে দেখানো হয়)")}</h3>
+          <p className="muted text-sm mb-3">{t("খালি রাখলে English মোডেও বাংলা লেখাটাই দেখানো হবে।")}</p>
+          <div className="grid sm:grid-cols-2 gap-x-4">
+            <Field label={t("ট্যাগলাইন (English)")} htmlFor="cms-tagline-en">
+              <input id="cms-tagline-en" className="input" {...siteField("taglineEn")} />
+            </Field>
+            <Field label={t("ঠিকানা (English)")} htmlFor="cms-address-en">
+              <input id="cms-address-en" className="input" {...siteField("addressEn")} />
+            </Field>
+            <Field label={t("অধ্যক্ষের নাম (English)")} htmlFor="cms-principal-en">
+              <input id="cms-principal-en" className="input" {...siteField("principalNameEn")} />
+            </Field>
+            <Field label={t("হোমপেজের প্রধান শিরোনাম (English)")} htmlFor="cms-hero-title-en">
+              <input id="cms-hero-title-en" className="input" {...siteField("heroTitleEn")} />
+            </Field>
+          </div>
+          <Field label={t("অধ্যক্ষের বার্তা (English)")} htmlFor="cms-principal-msg-en">
+            <textarea id="cms-principal-msg-en" className="textarea"
+              {...siteField("principalMessageEn")} />
+          </Field>
+          <Field label={t("হোমপেজের উপ-শিরোনাম (English)")} htmlFor="cms-hero-sub-en">
+            <textarea id="cms-hero-sub-en" className="textarea" {...siteField("heroSubtitleEn")} />
+          </Field>
+          <Field label={t("টিকার বার্তা (English)")} htmlFor="cms-ticker-en">
+            <textarea id="cms-ticker-en" className="textarea" {...siteField("tickerTextEn")} />
           </Field>
           <label className="flex items-center gap-3 font-semibold mb-4" style={tap}>
             <input type="checkbox" className="w-5 h-5" checked={site.admissionOpen}

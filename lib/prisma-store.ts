@@ -1,6 +1,7 @@
 import { prisma } from "./db";
 import { shouldSeedDemoData } from "./env";
 import { buildSeed, DEFAULT_SETTINGS, type SeedCollections } from "./seed-data";
+import { fillMissingEnglishSettings } from "./settings-i18n";
 import { notFoundError, type PromotionUpdate, type Store } from "./store";
 import type {
   Admission, Assignment, Attendance, ClassRoom, Exam, FeeInvoice, Guardian,
@@ -143,7 +144,17 @@ export class PrismaStore implements Store {
   async getSettings(): Promise<SiteSettings> {
     const s = await prisma.siteSettings.findUnique({ where: { id: "main" } });
     // Empty/unseeded database: serve defaults instead of throwing.
-    return s ?? { ...DEFAULT_SETTINGS };
+    if (!s) return { ...DEFAULT_SETTINGS };
+    // Rows seeded before the English settings fields existed have empty
+    // *En columns: fill only those from the defaults (admin-entered
+    // English is never overwritten) and persist the fill once.
+    const { settings, patch } = fillMissingEnglishSettings(s);
+    if (Object.keys(patch).length > 0) {
+      await prisma.siteSettings
+        .update({ where: { id: "main" }, data: patch })
+        .catch(() => null);
+    }
+    return settings;
   }
   async updateSettings(patch: Partial<SiteSettings>) {
     const { id: _id, ...rest } = patch;

@@ -1,4 +1,5 @@
 import { buildSeed, DEFAULT_SETTINGS, type SeedCollections } from "./seed-data";
+import { fillMissingEnglishSettings } from "./settings-i18n";
 import {
   notFoundError, uniqueError, type PromotionUpdate, type Store,
 } from "./store";
@@ -37,7 +38,12 @@ export class MemoryStore implements Store {
   }
 
   async ensureSeeded() {}
-  async getSettings() { return { ...DEFAULT_SETTINGS, ...this.data.settings }; }
+  async getSettings() {
+    const merged = { ...DEFAULT_SETTINGS, ...this.data.settings };
+    const { settings, patch } = fillMissingEnglishSettings(merged);
+    Object.assign(this.data.settings, patch);
+    return settings;
+  }
   async updateSettings(patch: Partial<SeedCollections["settings"]>) {
     const { id: _id, ...rest } = patch;
     void _id;
