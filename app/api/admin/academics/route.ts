@@ -1,11 +1,13 @@
+import { translator } from "@/lib/i18n";
+import { localeFromRequest } from "@/lib/i18n-server";
 import { audit, fail, handleStoreError, ok, requireUser } from "@/lib/api";
 import { getStore, uid } from "@/lib/store";
-import { academicsSchema } from "@/lib/validation";
+import { academicsSchema, validationMessage } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const auth = await requireUser(["ADMIN"]);
+export async function GET(req: Request) {
+  const auth = await requireUser(["ADMIN"], req);
   if ("response" in auth) return auth.response;
   const store = await getStore();
   const [classes, subjects, exams] = await Promise.all([
@@ -21,10 +23,13 @@ export async function GET() {
  *  {kind:"exam", name, term, year}
  */
 export async function POST(req: Request) {
-  const auth = await requireUser(["ADMIN"]);
+  const locale = localeFromRequest(req);
+  const t = translator(locale);
+  const auth = await requireUser(["ADMIN"], req);
   if ("response" in auth) return auth.response;
   const parsed = academicsSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return fail(400, "invalid_input", "তথ্য ঠিকভাবে দিন।");
+  if (!parsed.success) return fail(400, "invalid_input",
+      validationMessage(parsed.error, locale) ?? t("তথ্য ঠিকভাবে দিন।"));
   const store = await getStore();
   try {
     const data = parsed.data;
@@ -32,12 +37,12 @@ export async function POST(req: Request) {
       if (data.classTeacherId) {
         const teachers = await store.listTeachers();
         if (!teachers.some((t) => t.id === data.classTeacherId)) {
-          return fail(400, "invalid_teacher", "শ্রেণি শিক্ষক পাওয়া যায়নি।");
+          return fail(400, "invalid_teacher", t("শ্রেণি শিক্ষক পাওয়া যায়নি।"));
         }
       }
       const classes = await store.listClasses();
       if (classes.some((c) => c.name === data.name && c.section === data.section)) {
-        return fail(409, "class_exists", "এই নাম ও শাখার শ্রেণি আগেই আছে।");
+        return fail(409, "class_exists", t("এই নাম ও শাখার শ্রেণি আগেই আছে।"));
       }
       const classRoom = await store.createClass({
         id: uid("cls"), name: data.name, section: data.section,
@@ -52,7 +57,7 @@ export async function POST(req: Request) {
       const code = data.code.trim().toUpperCase();
       const subjects = await store.listSubjects();
       if (subjects.some((s) => s.code.toUpperCase() === code)) {
-        return fail(409, "subject_code_exists", "এই বিষয় কোড আগেই আছে।");
+        return fail(409, "subject_code_exists", t("এই বিষয় কোড আগেই আছে।"));
       }
       const subject = await store.createSubject({
         id: uid("sub"), name: data.name, code, classLevel: data.classLevel,
@@ -63,7 +68,7 @@ export async function POST(req: Request) {
     }
     const exams = await store.listExams();
     if (exams.some((e) => e.name === data.name && e.year === data.year)) {
-      return fail(409, "exam_exists", "এই নাম ও বছরের পরীক্ষা আগেই আছে।");
+      return fail(409, "exam_exists", t("এই নাম ও বছরের পরীক্ষা আগেই আছে।"));
     }
     const exam = await store.createExam({
       id: uid("exam"), name: data.name, term: data.term, year: data.year,
@@ -71,6 +76,6 @@ export async function POST(req: Request) {
     await audit(auth.user, "CREATE", "Exam", exam.id, `${data.name} ${data.year}`);
     return ok({ exam }, 201);
   } catch (e) {
-    return handleStoreError(e);
+    return handleStoreError(e, req);
   }
 }

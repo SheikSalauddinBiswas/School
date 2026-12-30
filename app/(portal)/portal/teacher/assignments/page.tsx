@@ -3,12 +3,19 @@ import { AssignmentForm, FeedbackForm } from "@/components/forms-portal";
 import { EmptyState, PageHead, StatCard } from "@/components/ui";
 import { getSession } from "@/lib/auth";
 import { classLabel } from "@/lib/data";
+import { num } from "@/lib/format";
+import { translator } from "@/lib/i18n";
+import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
-import { NoProfile, SectionCard, isLateSubmission, subjectName } from "../../_shared";
+import {
+  NoProfile, SectionCard, dateTimeText, isLateSubmission, subjectName,
+} from "../../_shared";
 
 export default async function TeacherAssignmentsPage() {
   const session = await getSession();
   if (!session) redirect("/login?next=/portal/teacher/assignments");
+  const locale = await getLocale();
+  const t = translator(locale);
   const store = await getStore();
   const teacher = await store.getTeacherByUserId(session.id);
   if (!teacher) return <NoProfile what="শিক্ষক" />;
@@ -42,26 +49,28 @@ export default async function TeacherAssignmentsPage() {
   return (
     <div>
       <PageHead
-        title="অ্যাসাইনমেন্ট"
-        sub="নতুন কাজ প্রকাশ করুন এবং শিক্ষার্থীদের জমায় ফিডব্যাক ও গ্রেড দিন।"
+        title={t("অ্যাসাইনমেন্ট")}
+        sub={t("নতুন কাজ প্রকাশ করুন এবং শিক্ষার্থীদের জমায় ফিডব্যাক ও গ্রেড দিন।")}
       />
 
       <div className="grid gap-4 sm:grid-cols-3 mb-6">
-        <StatCard label="আমার অ্যাসাইনমেন্ট" value={String(myAssignments.length)} />
-        <StatCard label="মোট জমা" value={String(mySubmissions.length)} />
-        <StatCard label="ফিডব্যাক বাকি" value={String(pending)}
-          hint={pending ? "শিক্ষার্থীরা অপেক্ষা করছে" : "সব ফিডব্যাক দেওয়া হয়েছে"} />
+        <StatCard label={t("আমার অ্যাসাইনমেন্ট")} value={num(myAssignments.length, locale)} />
+        <StatCard label={t("মোট জমা")} value={num(mySubmissions.length, locale)} />
+        <StatCard label={t("ফিডব্যাক বাকি")} value={num(pending, locale)}
+          hint={pending
+            ? t("শিক্ষার্থীরা অপেক্ষা করছে")
+            : t("সব ফিডব্যাক দেওয়া হয়েছে")} />
       </div>
 
       {ownClasses.length === 0 ? (
         <EmptyState
-          title="আপনার নামে কোনো শ্রেণি বরাদ্দ নেই"
-          sub="শ্রেণি বরাদ্দ পেলে এখান থেকে অ্যাসাইনমেন্ট প্রকাশ করতে পারবেন। অ্যাডমিনের সঙ্গে যোগাযোগ করুন।"
+          title={t("আপনার নামে কোনো শ্রেণি বরাদ্দ নেই")}
+          sub={t("শ্রেণি বরাদ্দ পেলে এখান থেকে অ্যাসাইনমেন্ট প্রকাশ করতে পারবেন। অ্যাডমিনের সঙ্গে যোগাযোগ করুন।")}
           href="/portal/teacher"
-          cta="ড্যাশবোর্ডে ফিরুন"
+          cta={t("ড্যাশবোর্ডে ফিরুন")}
         />
       ) : (
-        <SectionCard title="নতুন অ্যাসাইনমেন্ট প্রকাশ করুন">
+        <SectionCard title={t("নতুন অ্যাসাইনমেন্ট প্রকাশ করুন")}>
           <AssignmentForm
             classes={ownClasses.map((c) => ({ id: c.id, label: classLabel(classes, c.id) }))}
             subjects={subjectOptions.map((s) => ({ id: s.id, label: `${s.name} (${s.code})` }))}
@@ -72,8 +81,8 @@ export default async function TeacherAssignmentsPage() {
       <div className="space-y-4 mt-6">
         {myAssignments.length === 0 ? (
           <EmptyState
-            title="এখনো কোনো অ্যাসাইনমেন্ট প্রকাশ করেননি"
-            sub="উপরের ফর্ম থেকে প্রথম অ্যাসাইনমেন্টটি প্রকাশ করুন।"
+            title={t("এখনো কোনো অ্যাসাইনমেন্ট প্রকাশ করেননি")}
+            sub={t("উপরের ফর্ম থেকে প্রথম অ্যাসাইনমেন্টটি প্রকাশ করুন।")}
           />
         ) : (
           myAssignments.map((a) => {
@@ -87,17 +96,20 @@ export default async function TeacherAssignmentsPage() {
                   <span className="badge badge-blue">{subjectName(subjects, a.subjectId)}</span>
                   <span className="badge badge-blue">{classLabel(classes, a.classId)}</span>
                   <span className="muted text-sm">
-                    শেষ সময়: {new Date(a.dueAt).toLocaleString("bn-BD")}
-                    {" · "}জমা {subs.length}/{classTotal} জন
+                    {t("শেষ সময়: {date}", { date: dateTimeText(a.dueAt, locale) })}
+                    {t(" · জমা {done}/{total} জন", {
+                      done: num(subs.length, locale),
+                      total: num(classTotal, locale),
+                    })}
                   </span>
                 </div>
                 <p className="mt-3 break-words">{a.description}</p>
                 {a.materialName ? (
-                  <p className="muted text-sm mt-1">সংযুক্ত উপকরণ: {a.materialName}</p>
+                  <p className="muted text-sm mt-1">{t("সংযুক্ত উপকরণ: {file}", { file: a.materialName })}</p>
                 ) : null}
 
                 {subs.length === 0 ? (
-                  <p className="muted mt-4">এখনো কেউ জমা দেয়নি।</p>
+                  <p className="muted mt-4">{t("এখনো কেউ জমা দেয়নি।")}</p>
                 ) : (
                   <ul className="space-y-3 mt-4">
                     {subs.map((sub) => {
@@ -107,29 +119,32 @@ export default async function TeacherAssignmentsPage() {
                           style={{ background: "var(--chip)" }}>
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-bold">
-                              {studentName.get(sub.studentId) ?? "শিক্ষার্থী"}
+                              {studentName.get(sub.studentId) ?? t("শিক্ষার্থী")}
                             </span>
                             {meta ? (
                               <span className="muted text-sm">
-                                রোল {meta.rollNo} · {meta.studentCode}
+                                {t("রোল {roll} · {code}", {
+                                  roll: num(meta.rollNo, locale),
+                                  code: meta.studentCode,
+                                })}
                               </span>
                             ) : null}
                             {sub.feedback ? (
                               <span className="badge badge-green">
-                                ফিডব্যাক দেওয়া হয়েছে{sub.grade ? ` · ${sub.grade}` : ""}
+                                {t("ফিডব্যাক দেওয়া হয়েছে")}{sub.grade ? ` · ${sub.grade}` : ""}
                               </span>
                             ) : (
-                              <span className="badge badge-amber">ফিডব্যাক বাকি</span>
+                              <span className="badge badge-amber">{t("ফিডব্যাক বাকি")}</span>
                             )}
                             {isLateSubmission(sub, a.dueAt) ? (
-                              <span className="badge badge-red">দেরিতে জমা</span>
+                              <span className="badge badge-red">{t("দেরিতে জমা")}</span>
                             ) : null}
                           </div>
                           <p className="text-sm mt-2 break-words whitespace-pre-wrap">
                             {sub.content}
                           </p>
                           <div className="muted text-sm mt-1">
-                            জমা: {new Date(sub.submittedAt).toLocaleString("bn-BD")}
+                            {t("জমা: {date}", { date: dateTimeText(sub.submittedAt, locale) })}
                           </div>
                           <FeedbackForm
                             submissionId={sub.id}

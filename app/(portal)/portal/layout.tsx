@@ -5,8 +5,11 @@ import {
   Chatbot, CommandPalette, Dock, LogoutButton, ThemeToggle,
 } from "@/components/chrome";
 import { PasswordChangeBanner, PortalTabs } from "@/components/forms-portal";
+import { LanguageToggle } from "@/components/locale";
 import { getSession } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
+import { translator } from "@/lib/i18n";
+import { getLocale } from "@/lib/i18n-server";
 import { getStore, storeMode } from "@/lib/store";
 import type { Role } from "@/lib/types";
 import { roleLabel } from "./_shared";
@@ -44,6 +47,8 @@ const tabsByRole: Record<Role, { href: string; label: string }[]> = {
 export default async function PortalLayout({ children }: { children: ReactNode }) {
   const session = await getSession();
   if (!session) redirect("/login?next=/portal");
+  const locale = await getLocale();
+  const t = translator(locale);
   const settings = await getSettings();
   const mode = storeMode();
   const me = await (await getStore()).findUserById(session.id).catch(() => null);
@@ -57,7 +62,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
         <div className="mx-auto w-full max-w-6xl px-4 py-3">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <Link href="/" className="flex items-center gap-3 min-w-0 mr-auto"
-              aria-label={`${settings.schoolName} — হোমপেজ`}>
+              aria-label={t("{name} — হোমপেজ", { name: settings.schoolName })}>
               <span
                 className="grid place-items-center rounded-2xl text-white font-bold shrink-0"
                 style={{ width: 44, height: 44, background: "var(--grad)", fontFamily: "var(--font-en)" }}
@@ -70,25 +75,28 @@ export default async function PortalLayout({ children }: { children: ReactNode }
                   {settings.schoolName}
                 </span>
                 <span className="muted block text-xs leading-tight">
-                  {roleLabel[session.role]} পোর্টাল · {session.name}
+                  {t("{role} পোর্টাল · {name}", { role: roleLabel(session.role, locale), name: session.name })}
                 </span>
               </span>
             </Link>
             <span
               className={`badge ${mode === "database" ? "badge-green" : "badge-amber"}`}
               title={mode === "database"
-                ? "ডেটাবেস সংযুক্ত — সব তথ্য ক্লাউডে সংরক্ষিত হচ্ছে"
-                : "ডেটাবেস সংযুক্ত নয় — ডেমো ডেটা দেখানো হচ্ছে"}
+                ? t("ডেটাবেস সংযুক্ত — সব তথ্য ক্লাউডে সংরক্ষিত হচ্ছে")
+                : t("ডেটাবেস সংযুক্ত নয় — ডেমো ডেটা দেখানো হচ্ছে")}
             >
-              {mode === "database" ? "☁ ক্লাউড সংযুক্ত" : "📱 ডেমো মোড"}
+              {mode === "database" ? t("☁ ক্লাউড সংযুক্ত") : t("📱 ডেমো মোড")}
             </span>
-            <span className="badge badge-blue">{roleLabel[session.role]}</span>
+            <span className="badge badge-blue">{roleLabel(session.role, locale)}</span>
             <CommandPalette />
+            <LanguageToggle />
             <ThemeToggle />
             <LogoutButton />
           </div>
           <div className="mt-3">
-            <PortalTabs items={tabsByRole[session.role]} />
+            <PortalTabs items={tabsByRole[session.role].map((tab) => ({
+              ...tab, label: t(tab.label),
+            }))} />
           </div>
         </div>
       </header>

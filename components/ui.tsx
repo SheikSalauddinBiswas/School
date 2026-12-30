@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { num } from "@/lib/format";
+import { tr, type Locale } from "@/lib/i18n";
 
 export function PageHead({ title, sub }: { title: string; sub?: string }) {
   return (
@@ -26,7 +28,7 @@ export function Badge({ tone, children }: { tone: "green" | "red" | "amber" | "b
   return <span className={`badge badge-${tone}`}>{children}</span>;
 }
 
-export function statusBadge(status: string) {
+export function statusBadge(status: string, locale: Locale = "bn") {
   const map: Record<string, ["green" | "red" | "amber" | "blue", string]> = {
     PAID: ["green", "পরিশোধিত"], DUE: ["red", "বকেয়া"], OVERDUE: ["red", "বকেয়া"],
     WAIVED: ["blue", "মওকুফ"], PRESENT: ["green", "উপস্থিত"], ABSENT: ["red", "অনুপস্থিত"],
@@ -34,7 +36,7 @@ export function statusBadge(status: string) {
     REJECTED: ["red", "প্রত্যাখ্যাত"], SHORTLISTED: ["blue", "শর্টলিস্ট"],
   };
   const [tone, label] = map[status] ?? ["blue", status];
-  return <Badge tone={tone}>{label}</Badge>;
+  return <Badge tone={tone}>{tr(locale, label)}</Badge>;
 }
 
 export function EmptyState({ title, sub, href, cta }: {
@@ -51,12 +53,12 @@ export function EmptyState({ title, sub, href, cta }: {
   );
 }
 
-export function Donut({ pct, label }: { pct: number; label: string }) {
+export function Donut({ pct, label, locale = "bn" }: { pct: number; label: string; locale?: Locale }) {
   const r = 52;
   const c = 2 * Math.PI * r;
   return (
     <div className="flex items-center gap-4">
-      <svg width="130" height="130" viewBox="0 0 130 130" role="img" aria-label={`${label} ${pct}%`}>
+      <svg width="130" height="130" viewBox="0 0 130 130" role="img" aria-label={`${label} ${num(pct, locale)}%`}>
         <circle cx="65" cy="65" r={r} fill="none" stroke="var(--chip)" strokeWidth="14" />
         <circle
           cx="65" cy="65" r={r} fill="none" stroke="url(#donutGrad)" strokeWidth="14"
@@ -72,18 +74,18 @@ export function Donut({ pct, label }: { pct: number; label: string }) {
           </linearGradient>
         </defs>
         <text x="65" y="72" textAnchor="middle" fontSize="26" fontWeight="800" fill="var(--text)">
-          {pct}%
+          {num(pct, locale)}%
         </text>
       </svg>
       <div>
         <div className="font-bold">{label}</div>
-        <div className="muted text-sm">সাম্প্রতিক রেকর্ড অনুযায়ী</div>
+        <div className="muted text-sm">{tr(locale, "সাম্প্রতিক রেকর্ড অনুযায়ী")}</div>
       </div>
     </div>
   );
 }
 
-export function BarChart({ data }: { data: { label: string; value: number; max?: number }[] }) {
+export function BarChart({ data, locale = "bn" }: { data: { label: string; value: number; max?: number }[]; locale?: Locale }) {
   const max = Math.max(1, ...data.map((d) => d.max ?? d.value));
   return (
     <div className="space-y-3">
@@ -91,7 +93,7 @@ export function BarChart({ data }: { data: { label: string; value: number; max?:
         <div key={d.label}>
           <div className="flex justify-between text-sm font-semibold">
             <span className="truncate pr-2">{d.label}</span>
-            <span>{d.value}</span>
+            <span>{num(d.value, locale)}</span>
           </div>
           <div className="h-3 rounded-full mt-1" style={{ background: "var(--chip)" }}>
             <div

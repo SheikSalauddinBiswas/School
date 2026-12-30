@@ -3,13 +3,17 @@ import { FeePayForm, PaidReceiptButton } from "@/components/forms-portal";
 import { EmptyState, PageHead, StatCard, statusBadge } from "@/components/ui";
 import { getSession } from "@/lib/auth";
 import { getSettings, studentBundle } from "@/lib/data";
-import { bnDate, monthName, taka } from "@/lib/format";
+import { bnDate, monthName, num, taka } from "@/lib/format";
+import { translator } from "@/lib/i18n";
+import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
-import { NoProfile, SectionCard } from "../../_shared";
+import { NoProfile, SectionCard, yearText } from "../../_shared";
 
 export default async function StudentFeesPage() {
   const session = await getSession();
   if (!session) redirect("/login?next=/portal/student/fees");
+  const locale = await getLocale();
+  const t = translator(locale);
   const store = await getStore();
   const student = await store.getStudentByUserId(session.id);
   if (!student) return <NoProfile what="শিক্ষার্থী" />;
@@ -28,25 +32,31 @@ export default async function StudentFeesPage() {
   return (
     <div>
       <PageHead
-        title="আমার ফি"
-        sub={`${session.name} · ${student.studentCode} — বকেয়া থাকলে এখান থেকেই পরিশোধ করুন।`}
+        title={t("আমার ফি")}
+        sub={t("{name} · {code} — বকেয়া থাকলে এখান থেকেই পরিশোধ করুন।", {
+          name: session.name, code: student.studentCode,
+        })}
       />
 
       <div className="grid gap-4 sm:grid-cols-3 mb-6">
-        <StatCard label="মোট বকেয়া" value={taka(bundle.dueTotal)}
-          hint={bundle.due.length ? `${bundle.due.length}টি ইনভয়েস বাকি` : "কোনো বকেয়া নেই"} />
-        <StatCard label="মোট পরিশোধিত" value={taka(paidTotal)}
-          hint={`${invoices.filter((i) => i.status === "PAID").length}টি ইনভয়েস`} />
-        <StatCard label="মাসিক ফি" value={taka(settings.monthlyFeeDefault)}
-          hint="প্রতিষ্ঠানের নির্ধারিত হার" />
+        <StatCard label={t("মোট বকেয়া")} value={taka(bundle.dueTotal, locale)}
+          hint={bundle.due.length
+            ? t("{n}টি ইনভয়েস বাকি", { n: num(bundle.due.length, locale) })
+            : t("কোনো বকেয়া নেই")} />
+        <StatCard label={t("মোট পরিশোধিত")} value={taka(paidTotal, locale)}
+          hint={t("{n}টি ইনভয়েস", {
+            n: num(invoices.filter((i) => i.status === "PAID").length, locale),
+          })} />
+        <StatCard label={t("মাসিক ফি")} value={taka(settings.monthlyFeeDefault, locale)}
+          hint={t("প্রতিষ্ঠানের নির্ধারিত হার")} />
       </div>
 
       {invoices.length === 0 ? (
         <EmptyState
-          title="এখনো কোনো ইনভয়েস তৈরি হয়নি"
-          sub="অফিস থেকে মাসিক ফির ইনভয়েস তৈরি হলে এখানে দেখতে পাবেন।"
+          title={t("এখনো কোনো ইনভয়েস তৈরি হয়নি")}
+          sub={t("অফিস থেকে মাসিক ফির ইনভয়েস তৈরি হলে এখানে দেখতে পাবেন।")}
           href="/portal/student"
-          cta="ড্যাশবোর্ডে ফিরুন"
+          cta={t("ড্যাশবোর্ডে ফিরুন")}
         />
       ) : (
         <div className="space-y-4">
@@ -56,19 +66,21 @@ export default async function StudentFeesPage() {
             return (
               <SectionCard
                 key={inv.id}
-                title={`${monthName(inv.month)} ${inv.year} — ${taka(payable)}`}
+                title={`${monthName(inv.month, locale)} ${yearText(inv.year, locale)} — ${taka(payable, locale)}`}
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  {statusBadge(inv.status)}
+                  {statusBadge(inv.status, locale)}
                   <span className="muted text-sm">
-                    মূল ফি {taka(inv.amount)}
-                    {inv.discount > 0 ? ` · ছাড় ${taka(inv.discount)}` : ""}
-                    {" · "}শেষ তারিখ {bnDate(inv.dueDate)}
+                    {t("মূল ফি {amount}", { amount: taka(inv.amount, locale) })}
+                    {inv.discount > 0
+                      ? t(" · ছাড় {amount}", { amount: taka(inv.discount, locale) })
+                      : ""}
+                    {t(" · শেষ তারিখ {date}", { date: bnDate(inv.dueDate, locale) })}
                   </span>
                 </div>
                 {inv.status === "PAID" ? (
                   <p className="muted text-sm mt-2">
-                    পরিশোধিত{inv.paidAt ? ` ${bnDate(inv.paidAt)}` : ""}
+                    {t("পরিশোধিত")}{inv.paidAt ? ` ${bnDate(inv.paidAt, locale)}` : ""}
                     {inv.method ? ` · ${inv.method}` : ""}
                     {inv.trxId ? ` · TrxID ${inv.trxId}` : ""}
                   </p>

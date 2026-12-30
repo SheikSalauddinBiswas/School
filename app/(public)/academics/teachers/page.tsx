@@ -2,16 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TeachersFilter, type TeacherCardData } from "@/components/forms-public";
 import { EmptyState, PageHead } from "@/components/ui";
+import { translator } from "@/lib/i18n";
+import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "শিক্ষকবৃন্দ",
-  description: "বিভাগ অনুযায়ী শিক্ষকদের তালিকা — নাম, পদবি ও বিভাগ দিয়ে খুঁজুন।",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = translator(await getLocale());
+  return {
+    title: t("শিক্ষকবৃন্দ"),
+    description: t("বিভাগ অনুযায়ী শিক্ষকদের তালিকা — নাম, পদবি ও বিভাগ দিয়ে খুঁজুন।"),
+  };
+}
 
 export default async function TeachersPage() {
+  const t = translator(await getLocale());
   const store = await getStore();
   const teachers = await store.listTeachers();
 
@@ -34,25 +40,25 @@ export default async function TeachersPage() {
   return (
     <div>
       <PageHead
-        title="শিক্ষকবৃন্দ"
-        sub="অভিজ্ঞ ও প্রশিক্ষিত শিক্ষকমণ্ডলী — নাম বা বিভাগ দিয়ে খুঁজে নিন।"
+        title={t("শিক্ষকবৃন্দ")}
+        sub={t("অভিজ্ঞ ও প্রশিক্ষিত শিক্ষকমণ্ডলী — নাম বা বিভাগ দিয়ে খুঁজে নিন।")}
       />
       {cards.length === 0 ? (
         <EmptyState
-          title="শিক্ষকের তথ্য এখনো যোগ হয়নি"
-          sub="তথ্যের জন্য অফিসে যোগাযোগ করুন।"
+          title={t("শিক্ষকের তথ্য এখনো যোগ হয়নি")}
+          sub={t("তথ্যের জন্য অফিসে যোগাযোগ করুন।")}
           href="/contact"
-          cta="যোগাযোগ করুন"
+          cta={t("যোগাযোগ করুন")}
         />
       ) : (
         <TeachersFilter teachers={cards} />
       )}
       <div className="mt-8 flex flex-wrap gap-3">
         <Link href="/academics" className="btn">
-          ← একাডেমিক পেজে ফিরুন
+          {t("← একাডেমিক পেজে ফিরুন")}
         </Link>
         <Link href="/admission" className="btn btn-primary">
-          ভর্তি আবেদন করুন
+          {t("ভর্তি আবেদন করুন")}
         </Link>
       </div>
     </div>

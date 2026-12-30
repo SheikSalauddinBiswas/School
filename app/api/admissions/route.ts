@@ -1,10 +1,12 @@
+import { translator } from "@/lib/i18n";
+import { localeFromRequest } from "@/lib/i18n-server";
 import { NextResponse } from "next/server";
 import {
   audit, fail, handleStoreError, ok, rateLimit, requireUser, resolveClassApplied,
 } from "@/lib/api";
 import { getGateway } from "@/lib/payments";
 import { getStore, isDemoMode, uid } from "@/lib/store";
-import { admissionSchema, dhakaTodayISO } from "@/lib/validation";
+import { admissionSchema, dhakaTodayISO, validationMessage } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -16,25 +18,28 @@ function trackingSuffix(): string {
   return [...buf].map((n) => chars[n % chars.length]).join("");
 }
 
-export async function GET() {
-  const auth = await requireUser(["ADMIN"]);
+export async function GET(req: Request) {
+  const auth = await requireUser(["ADMIN"], req);
   if ("response" in auth) return auth.response;
   const store = await getStore();
   return ok({ admissions: await store.listAdmissions() });
 }
 
 export async function POST(req: Request) {
+  const locale = localeFromRequest(req);
+  const t = translator(locale);
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
   if (!rateLimit(`admission:${ip}`, 10, 10 * 60 * 1000)) {
-    return fail(429, "rate_limited", "অনেকগুলো আবেদন জমা হয়েছে। পরে চেষ্টা করুন।");
+    return fail(429, "rate_limited", t("অনেকগুলো আবেদন জমা হয়েছে। পরে চেষ্টা করুন।"));
   }
   const parsed = admissionSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return fail(400, "invalid_input", "আবেদনের সব তথ্য ঠিকভাবে পূরণ করুন।");
+  if (!parsed.success) return fail(400, "invalid_input",
+      validationMessage(parsed.error, locale) ?? t("আবেদনের সব তথ্য ঠিকভাবে পূরণ করুন।"));
   const store = await getStore();
   try {
     const settings = await store.getSettings();
     if (!settings.admissionOpen) {
-      return fail(409, "admission_closed", "এই মুহূর্তে ভর্তি বন্ধ আছে।");
+      return fail(409, "admission_closed", t("এই মুহূর্তে ভর্তি বন্ধ আছে।"));
     }
     const { paymentMethod, ...fields } = parsed.data;
     const email = fields.email.toLowerCase();
@@ -44,7 +49,7 @@ export async function POST(req: Request) {
     const cls = resolveClassApplied(classes, fields.classApplied);
     if (!cls) {
       return fail(400, "invalid_class",
-        "সঠিক শ্রেণি বেছে নিন।");
+        t("সঠিক শ্রেণি বেছে নিন।"));
     }
 
     // Dedupe: same email + same class with a live application -> 409.
@@ -55,7 +60,7 @@ export async function POST(req: Request) {
       resolveClassApplied(classes, a.classApplied)?.id === cls.id);
     if (duplicate) {
       return fail(409, "duplicate_admission",
-        "এই ইমেইল দিয়ে এই শ্রেণিতে আগেই একটি আবেদন জমা আছে।");
+        t("এই ইমেইল দিয়ে এই শ্রেণিতে আগেই একটি আবেদন জমা আছে।"));
     }
 
     // Tracking ID with collision retry.
@@ -68,7 +73,7 @@ export async function POST(req: Request) {
         break;
       }
     }
-    if (!trackingId) return fail(500, "server_error", "আবার চেষ্টা করুন।");
+    if (!trackingId) return fail(500, "server_error", t("আবার চেষ্টা করুন।"));
 
     const id = uid("adm");
     const base = {
@@ -91,12 +96,15 @@ export async function POST(req: Request) {
         ...base, paymentStatus: "PENDING",
       });
       await audit(null, "CREATE", "Admission", admission.id,
-        `${admission.applicantName} — ${admission.classApplied} (${admission.trackingId}, payment pending)`);
+        t("{name} — {classApplied} ({trackingId}, পেমেন্ট বাকি)", {
+          name: admission.applicantName, classApplied: admission.classApplied,
+          trackingId: admission.trackingId,
+        }));
       return NextResponse.json({
         ok: false,
         error: {
           code: "payment_not_configured",
-          message: "অনলাইন পেমেন্ট এখনো চালু হয়নি। আবেদন জমা হয়েছে, ফি অফিসে জমা দিন।",
+          message: t("অনলাইন পেমেন্ট এখনো চালু হয়নি। আবেদন জমা হয়েছে, ফি অফিসে জমা দিন।"),
         },
         data: { admission, simulatedPayment: false },
       }, { status: 503 });
@@ -114,6 +122,6 @@ export async function POST(req: Request) {
       `${admission.applicantName} — ${admission.classApplied} (${admission.trackingId})`);
     return ok({ admission, simulatedPayment: charge.simulated }, 201);
   } catch (e) {
-    return handleStoreError(e);
+    return handleStoreError(e, req);
   }
 }

@@ -1,19 +1,45 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EmptyState, statusBadge } from "@/components/ui";
-import { bnDate } from "@/lib/format";
+import { bnDate, num } from "@/lib/format";
+import { tr, translator, type Locale } from "@/lib/i18n";
+import { getLocale } from "@/lib/i18n-server";
 import type {
   AppNotification, LeaveRequest, Notice, Role, Subject,
 } from "@/lib/types";
 
 /** Shared server-side pieces for portal pages (not a route). */
 
-export const roleLabel: Record<Role, string> = {
+const roleLabelBn: Record<Role, string> = {
   ADMIN: "অ্যাডমিন",
   TEACHER: "শিক্ষক",
   STUDENT: "শিক্ষার্থী",
   GUARDIAN: "অভিভাবক",
 };
+
+/**
+ * Locale-aware role label: `roleLabel(role, locale)`.
+ * Still indexable (`roleLabel[role]`, Bangla) for older callers (admin).
+ */
+export const roleLabel: ((role: Role, locale?: Locale) => string)
+  & Record<Role, string> = Object.assign(
+  (role: Role, locale: Locale = "bn") => tr(locale, roleLabelBn[role]),
+  roleLabelBn,
+);
+
+/** GPA with locale digits, always two decimals (৪.৫০ / 4.50). */
+export const gpaText = (g: number, locale: Locale = "bn") =>
+  g.toLocaleString(locale === "en" ? "en-GB" : "bn-BD", {
+    minimumFractionDigits: 2, maximumFractionDigits: 2,
+  });
+
+/** Year with locale digits and no thousands separator (২০২৬ / 2026). */
+export const yearText = (y: number, locale: Locale = "bn") =>
+  y.toLocaleString(locale === "en" ? "en-GB" : "bn-BD", { useGrouping: false });
+
+/** Date + time in the UI locale (assignment deadlines, submissions). */
+export const dateTimeText = (iso: string, locale: Locale = "bn") =>
+  new Date(iso).toLocaleString(locale === "en" ? "en-GB" : "bn-BD");
 
 export const noticeCategoryLabel: Record<string, string> = {
   EXAM: "পরীক্ষা",
@@ -42,13 +68,15 @@ export function isLateSubmission(
 }
 
 /** Shown when e.g. an ADMIN opens a student/teacher/guardian page. */
-export function NoProfile({ what }: { what: string }) {
+export async function NoProfile({ what }: { what: string }) {
+  const t = translator(await getLocale());
+  const who = t(what);
   return (
     <EmptyState
-      title={`${what} প্রোফাইল পাওয়া যায়নি`}
-      sub={`আপনার অ্যাকাউন্টের সঙ্গে কোনো ${what} প্রোফাইল যুক্ত নেই, তাই এই পেজের তথ্য দেখানো যাচ্ছে না। অ্যাডমিন হিসেবে দেখছেন হলে অ্যানালিটিক্স থেকে সব তথ্য দেখুন।`}
+      title={t("{what} প্রোফাইল পাওয়া যায়নি", { what: who })}
+      sub={t("আপনার অ্যাকাউন্টের সঙ্গে কোনো {what} প্রোফাইল যুক্ত নেই, তাই এই পেজের তথ্য দেখানো যাচ্ছে না। অ্যাডমিন হিসেবে দেখছেন হলে অ্যানালিটিক্স থেকে সব তথ্য দেখুন।", { what: who.toLowerCase() })}
       href="/portal/admin"
-      cta="অ্যাডমিন অ্যানালিটিক্সে যান"
+      cta={t("অ্যাডমিন অ্যানালিটিক্সে যান")}
     />
   );
 }
@@ -59,10 +87,12 @@ export function sortNotices(notices: Notice[]): Notice[] {
     || b.publishedAt.localeCompare(a.publishedAt));
 }
 
-export function NoticeList({ notices, limit = 5 }: { notices: Notice[]; limit?: number }) {
+export async function NoticeList({ notices, limit = 5 }: { notices: Notice[]; limit?: number }) {
+  const locale = await getLocale();
+  const t = translator(locale);
   const shown = sortNotices(notices).slice(0, limit);
   if (shown.length === 0) {
-    return <p className="muted">এখনো কোনো নোটিস প্রকাশিত হয়নি।</p>;
+    return <p className="muted">{t("এখনো কোনো নোটিস প্রকাশিত হয়নি।")}</p>;
   }
   return (
     <ul className="space-y-3">
@@ -71,13 +101,15 @@ export function NoticeList({ notices, limit = 5 }: { notices: Notice[]; limit?: 
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-bold break-words">{n.pinned ? "📌 " : ""}{n.title}</span>
             <span className="badge badge-blue">
-              {noticeCategoryLabel[n.category] ?? n.category}
+              {noticeCategoryLabel[n.category]
+                ? t(noticeCategoryLabel[n.category])
+                : n.category}
             </span>
           </div>
-          <div className="muted text-sm mt-1">{bnDate(n.publishedAt)}</div>
+          <div className="muted text-sm mt-1">{bnDate(n.publishedAt, locale)}</div>
           <p className="text-sm mt-1 break-words">{n.body}</p>
           {n.fileName ? (
-            <div className="muted text-sm mt-1">সংযুক্তি: {n.fileName}</div>
+            <div className="muted text-sm mt-1">{t("সংযুক্তি: {file}", { file: n.fileName })}</div>
           ) : null}
         </li>
       ))}
@@ -85,9 +117,11 @@ export function NoticeList({ notices, limit = 5 }: { notices: Notice[]; limit?: 
   );
 }
 
-export function NotificationList({ items }: { items: AppNotification[] }) {
+export async function NotificationList({ items }: { items: AppNotification[] }) {
+  const locale = await getLocale();
+  const t = translator(locale);
   if (items.length === 0) {
-    return <p className="muted">নতুন কোনো বার্তা নেই।</p>;
+    return <p className="muted">{t("নতুন কোনো বার্তা নেই।")}</p>;
   }
   const shown = [...items]
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -98,19 +132,21 @@ export function NotificationList({ items }: { items: AppNotification[] }) {
         <li key={n.id} className="rounded-2xl p-4" style={{ background: "var(--chip)" }}>
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-bold break-words">{n.title}</span>
-            {!n.isRead ? <span className="badge badge-amber">নতুন</span> : null}
+            {!n.isRead ? <span className="badge badge-amber">{t("নতুন")}</span> : null}
           </div>
           <p className="text-sm mt-1 break-words">{n.body}</p>
-          <div className="muted text-sm mt-1">{bnDate(n.createdAt)}</div>
+          <div className="muted text-sm mt-1">{bnDate(n.createdAt, locale)}</div>
         </li>
       ))}
     </ul>
   );
 }
 
-export function LeaveList({ items }: { items: LeaveRequest[] }) {
+export async function LeaveList({ items }: { items: LeaveRequest[] }) {
+  const locale = await getLocale();
+  const t = translator(locale);
   if (items.length === 0) {
-    return <p className="muted">এখনো কোনো ছুটির আবেদন করেননি।</p>;
+    return <p className="muted">{t("এখনো কোনো ছুটির আবেদন করেননি।")}</p>;
   }
   const shown = [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return (
@@ -119,12 +155,12 @@ export function LeaveList({ items }: { items: LeaveRequest[] }) {
         <li key={l.id} className="rounded-2xl p-4" style={{ background: "var(--chip)" }}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-bold">
-              {bnDate(l.fromDate)} — {bnDate(l.toDate)}
+              {bnDate(l.fromDate, locale)} — {bnDate(l.toDate, locale)}
             </span>
-            {statusBadge(l.status)}
+            {statusBadge(l.status, locale)}
           </div>
           <p className="text-sm mt-1 break-words">{l.reason}</p>
-          <div className="muted text-sm mt-1">আবেদন: {bnDate(l.createdAt)}</div>
+          <div className="muted text-sm mt-1">{t("আবেদন: {date}", { date: bnDate(l.createdAt, locale) })}</div>
         </li>
       ))}
     </ul>
@@ -141,33 +177,39 @@ export function subjectsForLevel(subjects: Subject[], level: number | undefined)
 }
 
 const periodTimes = [
-  "৯:০০ – ৯:৪৫", "৯:৪৫ – ১০:৩০", "১০:৩০ – ১১:১৫", "১১:১৫ – ১২:০০",
-  "১২:৩০ – ১:১৫", "১:১৫ – ২:০০", "২:০০ – ২:৪৫", "২:৪৫ – ৩:৩০",
+  "9:00 – 9:45", "9:45 – 10:30", "10:30 – 11:15", "11:15 – 12:00",
+  "12:30 – 1:15", "1:15 – 2:00", "2:00 – 2:45", "2:45 – 3:30",
 ];
 
+const timeText = (s: string, locale: Locale) => (locale === "en"
+  ? s
+  : s.replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]));
+
 /** Simple daily routine derived from the class's subjects. */
-export function RoutineTable({ subjects }: { subjects: Subject[] }) {
+export async function RoutineTable({ subjects }: { subjects: Subject[] }) {
+  const locale = await getLocale();
+  const t = translator(locale);
   const weekday = new Intl.DateTimeFormat("en-US", {
     weekday: "short", timeZone: "Asia/Dhaka",
   }).format(new Date());
   if (weekday === "Fri") {
-    return <p className="muted">আজ শুক্রবার — সাপ্তাহিক ছুটি। ক্লাস নেই।</p>;
+    return <p className="muted">{t("আজ শুক্রবার — সাপ্তাহিক ছুটি। ক্লাস নেই।")}</p>;
   }
   if (subjects.length === 0) {
-    return <p className="muted">রুটিন এখনো প্রকাশিত হয়নি।</p>;
+    return <p className="muted">{t("রুটিন এখনো প্রকাশিত হয়নি।")}</p>;
   }
   const rows = subjects.slice(0, periodTimes.length);
   return (
     <div className="table-wrap">
       <table className="data" style={{ minWidth: 320 }}>
         <thead>
-          <tr><th>পিরিয়ড</th><th>সময়</th><th>বিষয়</th></tr>
+          <tr><th>{t("পিরিয়ড")}</th><th>{t("সময়")}</th><th>{t("বিষয়")}</th></tr>
         </thead>
         <tbody>
           {rows.map((s, i) => (
             <tr key={s.id}>
-              <td>{i + 1}</td>
-              <td className="whitespace-nowrap">{periodTimes[i]}</td>
+              <td>{num(i + 1, locale)}</td>
+              <td className="whitespace-nowrap">{timeText(periodTimes[i], locale)}</td>
               <td>{s.name}</td>
             </tr>
           ))}

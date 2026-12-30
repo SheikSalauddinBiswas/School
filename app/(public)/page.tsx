@@ -3,18 +3,24 @@ import Link from "next/link";
 import { Badge, EmptyState, StatCard, monogram } from "@/components/ui";
 import { Countdown, HeroVisual, MagneticLink } from "@/components/widgets";
 import { getSettings } from "@/lib/data";
-import { bnDate, initials, taka } from "@/lib/format";
+import { bnDate, initials, num, taka } from "@/lib/format";
+import { translator } from "@/lib/i18n";
+import { getLocale } from "@/lib/i18n-server";
 import { overallGpa } from "@/lib/grades";
 import { getStore } from "@/lib/store";
 import type { NoticeCategory } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "হোম",
-  description:
-    "ভর্তি, নোটিস, রেজাল্ট, উপস্থিতি ও ফি — সবকিছু একটাই স্মার্ট ডিজিটাল ক্যাম্পাস প্ল্যাটফর্মে।",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = translator(await getLocale());
+  return {
+    title: t("হোম"),
+    description: t(
+      "ভর্তি, নোটিস, রেজাল্ট, উপস্থিতি ও ফি — সবকিছু একটাই স্মার্ট ডিজিটাল ক্যাম্পাস প্ল্যাটফর্মে।",
+    ),
+  };
+}
 
 const CATEGORY_LABEL: Record<NoticeCategory, string> = {
   EXAM: "পরীক্ষা",
@@ -53,6 +59,8 @@ const MILESTONES = [
 ];
 
 export default async function HomePage() {
+  const locale = await getLocale();
+  const t = translator(locale);
   const store = await getStore();
   const [settings, notices, events, students, classes] = await Promise.all([
     getSettings(),
@@ -94,7 +102,7 @@ export default async function HomePage() {
         const classRoom = classes.find((c) => c.id === student.classId);
         return {
           id: student.id,
-          name: user?.name ?? "শিক্ষার্থী",
+          name: user?.name ?? t("শিক্ষার্থী"),
           gpa,
           classLabel: classRoom ? `${classRoom.name} (${classRoom.section})` : student.section,
         };
@@ -111,7 +119,7 @@ export default async function HomePage() {
       <section className="grid items-center gap-8 pt-2 lg:grid-cols-2">
         <div className="view-in">
           <Badge tone={settings.admissionOpen ? "green" : "amber"}>
-            {settings.admissionOpen ? "ভর্তি চলছে" : "ভর্তি বন্ধ"}
+            {settings.admissionOpen ? t("ভর্তি চলছে") : t("ভর্তি বন্ধ")}
           </Badge>
           <h1 className="mt-4 text-4xl font-bold leading-tight sm:text-5xl">
             <span className="grad-text">{settings.heroTitle}</span>
@@ -119,57 +127,59 @@ export default async function HomePage() {
           <p className="muted mt-4 max-w-xl text-lg">{settings.heroSubtitle}</p>
           <div className="mt-7 flex flex-wrap gap-3">
             <MagneticLink href="/admission" primary>
-              অনলাইনে ভর্তি আবেদন করুন
+              {t("অনলাইনে ভর্তি আবেদন করুন")}
             </MagneticLink>
-            <MagneticLink href="/notices">নোটিস বোর্ড দেখুন</MagneticLink>
+            <MagneticLink href="/notices">{t("নোটিস বোর্ড দেখুন")}</MagneticLink>
           </div>
           <p className="muted mt-5 text-sm font-semibold">
-            মাসিক ফি {taka(settings.monthlyFeeDefault)} থেকে · Ctrl+K চাপলেই স্মার্ট সার্চ
+            {t("মাসিক ফি {fee} থেকে · Ctrl+K চাপলেই স্মার্ট সার্চ", {
+              fee: taka(settings.monthlyFeeDefault, locale),
+            })}
           </p>
         </div>
         <HeroVisual
           mark={monogram(settings.schoolName)}
           stats={[
-            { label: "শিক্ষার্থী", value: settings.statsStudents.toLocaleString("bn-BD") },
-            { label: "শিক্ষক", value: settings.statsTeachers.toLocaleString("bn-BD") },
-            { label: "পাসের হার", value: `${settings.statsPassRate.toLocaleString("bn-BD")}%` },
+            { label: t("শিক্ষার্থী"), value: num(settings.statsStudents, locale) },
+            { label: t("শিক্ষক"), value: num(settings.statsTeachers, locale) },
+            { label: t("পাসের হার"), value: `${num(settings.statsPassRate, locale)}%` },
           ]}
         />
       </section>
 
       {/* Bento grid */}
-      <section aria-label="প্রতিষ্ঠানের সংক্ষিপ্ত চিত্র" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label={t("প্রতিষ্ঠানের সংক্ষিপ্ত চিত্র")} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="মোট শিক্ষার্থী"
-          value={settings.statsStudents.toLocaleString("bn-BD")}
-          hint="ষষ্ঠ থেকে একাদশ শ্রেণি"
+          label={t("মোট শিক্ষার্থী")}
+          value={num(settings.statsStudents, locale)}
+          hint={t("ষষ্ঠ থেকে একাদশ শ্রেণি")}
         />
         <StatCard
-          label="শিক্ষক"
-          value={settings.statsTeachers.toLocaleString("bn-BD")}
-          hint="অভিজ্ঞ ও প্রশিক্ষিত শিক্ষকমণ্ডলী"
+          label={t("শিক্ষক")}
+          value={num(settings.statsTeachers, locale)}
+          hint={t("অভিজ্ঞ ও প্রশিক্ষিত শিক্ষকমণ্ডলী")}
         />
         <StatCard
-          label="পাসের হার"
-          value={`${settings.statsPassRate.toLocaleString("bn-BD")}%`}
-          hint="সর্বশেষ বোর্ড পরীক্ষায়"
+          label={t("পাসের হার")}
+          value={`${num(settings.statsPassRate, locale)}%`}
+          hint={t("সর্বশেষ বোর্ড পরীক্ষায়")}
         />
         <div className="card p-5">
-          <div className="muted text-sm font-semibold">পরবর্তী ইভেন্ট</div>
+          <div className="muted text-sm font-semibold">{t("পরবর্তী ইভেন্ট")}</div>
           {nextEvent ? (
             <div className="mt-1">
               <Countdown targetISO={nextEvent.startsAt} title={nextEvent.title} />
               <div className="muted mt-1 text-sm">
-                {bnDate(nextEvent.startsAt)} · {nextEvent.location}
+                {bnDate(nextEvent.startsAt, locale)} · {nextEvent.location}
               </div>
             </div>
           ) : (
-            <div className="mt-1 font-bold">শীঘ্রই ঘোষণা আসছে</div>
+            <div className="mt-1 font-bold">{t("শীঘ্রই ঘোষণা আসছে")}</div>
           )}
         </div>
 
         <div className="card p-5 sm:col-span-2">
-          <div className="muted text-sm font-semibold">সর্বশেষ নোটিস</div>
+          <div className="muted text-sm font-semibold">{t("সর্বশেষ নোটিস")}</div>
           {latestNotice ? (
             <>
               <Link href={`/notices/${latestNotice.id}`} className="mt-1 block text-lg font-bold">
@@ -177,15 +187,15 @@ export default async function HomePage() {
               </Link>
               <p className="muted mt-1 line-clamp-2 text-sm">{latestNotice.body}</p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Badge tone="blue">{CATEGORY_LABEL[latestNotice.category]}</Badge>
-                <span className="muted text-sm">{bnDate(latestNotice.publishedAt)}</span>
+                <Badge tone="blue">{t(CATEGORY_LABEL[latestNotice.category])}</Badge>
+                <span className="muted text-sm">{bnDate(latestNotice.publishedAt, locale)}</span>
                 <Link href="/notices" className="btn btn-sm ml-auto">
-                  সব নোটিস
+                  {t("সব নোটিস")}
                 </Link>
               </div>
             </>
           ) : (
-            <p className="muted mt-1">এখনো কোনো নোটিস প্রকাশিত হয়নি।</p>
+            <p className="muted mt-1">{t("এখনো কোনো নোটিস প্রকাশিত হয়নি।")}</p>
           )}
         </div>
 
@@ -193,12 +203,12 @@ export default async function HomePage() {
           className="print-exact rounded-[22px] p-5 text-white shadow-[var(--shadow)] sm:col-span-2"
           style={{ background: "var(--grad)" }}
         >
-          <div className="text-sm font-bold uppercase tracking-wide opacity-90">ভর্তি আবেদন</div>
+          <div className="text-sm font-bold uppercase tracking-wide opacity-90">{t("ভর্তি আবেদন")}</div>
           <div className="mt-1 text-2xl font-bold">
-            {settings.admissionOpen ? "অনলাইনে আবেদন চলছে" : "ভর্তি শীঘ্রই শুরু হবে"}
+            {settings.admissionOpen ? t("অনলাইনে আবেদন চলছে") : t("ভর্তি শীঘ্রই শুরু হবে")}
           </div>
           <p className="mt-1 text-sm opacity-90">
-            ছয়টি সহজ ধাপে আবেদন করুন, ট্র্যাকিং আইডি দিয়ে যেকোনো সময় অবস্থা জানুন।
+            {t("ছয়টি সহজ ধাপে আবেদন করুন, ট্র্যাকিং আইডি দিয়ে যেকোনো সময় অবস্থা জানুন।")}
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Link
@@ -206,21 +216,21 @@ export default async function HomePage() {
               className="btn"
               style={{ background: "#fff", color: "#0B1120", border: "none" }}
             >
-              আবেদন করুন
+              {t("আবেদন করুন")}
             </Link>
             <Link
               href="/admission/track"
               className="btn"
               style={{ background: "rgba(255,255,255,.16)", color: "#fff", border: "1px solid rgba(255,255,255,.4)" }}
             >
-              আবেদন ট্র্যাক করুন
+              {t("আবেদন ট্র্যাক করুন")}
             </Link>
           </div>
         </div>
       </section>
 
       {/* Principal message */}
-      <section aria-label="অধ্যক্ষের বাণী" className="card grid gap-6 p-6 sm:p-8 md:grid-cols-[auto_1fr]">
+      <section aria-label={t("অধ্যক্ষের বাণী")} className="card grid gap-6 p-6 sm:p-8 md:grid-cols-[auto_1fr]">
         <div className="flex items-center gap-4 md:flex-col md:text-center">
           <span
             aria-hidden="true"
@@ -231,48 +241,53 @@ export default async function HomePage() {
           </span>
           <div>
             <div className="font-bold">{settings.principalName}</div>
-            <div className="muted text-sm font-semibold">অধ্যক্ষ, {settings.schoolName}</div>
+            <div className="muted text-sm font-semibold">
+              {t("অধ্যক্ষ, {school}", { school: settings.schoolName })}
+            </div>
           </div>
         </div>
         <div>
           <h2 className="text-2xl font-bold">
-            <span className="grad-text">অধ্যক্ষের বাণী</span>
+            <span className="grad-text">{t("অধ্যক্ষের বাণী")}</span>
           </h2>
           <blockquote className="muted mt-3 text-lg leading-relaxed">
             “{settings.principalMessage}”
           </blockquote>
           <Link href="/about" className="btn btn-sm mt-5">
-            প্রতিষ্ঠান সম্পর্কে জানুন
+            {t("প্রতিষ্ঠান সম্পর্কে জানুন")}
           </Link>
         </div>
       </section>
 
       {/* Highlighted notices */}
-      <section aria-label="গুরুত্বপূর্ণ নোটিস">
+      <section aria-label={t("গুরুত্বপূর্ণ নোটিস")}>
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <h2 className="text-3xl font-bold">
-            <span className="grad-text">গুরুত্বপূর্ণ নোটিস</span>
+            <span className="grad-text">{t("গুরুত্বপূর্ণ নোটিস")}</span>
           </h2>
           <Link href="/notices" className="btn btn-sm">
-            সব নোটিস দেখুন
+            {t("সব নোটিস দেখুন")}
           </Link>
         </div>
         {highlighted.length === 0 ? (
-          <EmptyState title="এখনো কোনো নোটিস নেই" sub="নতুন নোটিস প্রকাশিত হলে এখানে দেখা যাবে।" />
+          <EmptyState
+            title={t("এখনো কোনো নোটিস নেই")}
+            sub={t("নতুন নোটিস প্রকাশিত হলে এখানে দেখা যাবে।")}
+          />
         ) : (
           <ul className="grid gap-4 md:grid-cols-3">
             {highlighted.map((notice) => (
               <li key={notice.id}>
                 <Link href={`/notices/${notice.id}`} className="card block h-full p-5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone="blue">{CATEGORY_LABEL[notice.category]}</Badge>
-                    {notice.pinned ? <Badge tone="amber">📌 পিন করা</Badge> : null}
-                    <span className="muted ml-auto text-sm">{bnDate(notice.publishedAt)}</span>
+                    <Badge tone="blue">{t(CATEGORY_LABEL[notice.category])}</Badge>
+                    {notice.pinned ? <Badge tone="amber">{t("📌 পিন করা")}</Badge> : null}
+                    <span className="muted ml-auto text-sm">{bnDate(notice.publishedAt, locale)}</span>
                   </div>
                   <h3 className="mt-3 text-lg font-bold">{notice.title}</h3>
                   <p className="muted mt-2 line-clamp-3 text-sm">{notice.body}</p>
                   <span className="mt-4 inline-block font-bold" style={{ color: "#4f46e5" }}>
-                    বিস্তারিত পড়ুন →
+                    {t("বিস্তারিত পড়ুন →")}
                   </span>
                 </Link>
               </li>
@@ -283,15 +298,15 @@ export default async function HomePage() {
 
       {/* Top students */}
       {topStudents.length > 0 ? (
-        <section aria-label="মেধাবী শিক্ষার্থী">
+        <section aria-label={t("মেধাবী শিক্ষার্থী")}>
           <h2 className="mb-5 text-3xl font-bold">
-            <span className="grad-text">মেধাবী শিক্ষার্থী</span>
+            <span className="grad-text">{t("মেধাবী শিক্ষার্থী")}</span>
           </h2>
           <ol className="grid gap-4 md:grid-cols-3">
             {topStudents.map((student, index) => (
               <li key={student.id} className="card p-6 text-center">
                 <div className="text-sm font-bold" style={{ color: "#b45309" }}>
-                  {["🥇 প্রথম", "🥈 দ্বিতীয়", "🥉 তৃতীয়"][index]}
+                  {t(["🥇 প্রথম", "🥈 দ্বিতীয়", "🥉 তৃতীয়"][index])}
                 </div>
                 <span
                   aria-hidden="true"
@@ -312,17 +327,22 @@ export default async function HomePage() {
       ) : null}
 
       {/* Events */}
-      <section aria-label="আসন্ন ইভেন্ট">
+      <section aria-label={t("আসন্ন ইভেন্ট")}>
         <h2 className="mb-5 text-3xl font-bold">
-          <span className="grad-text">আসন্ন ইভেন্ট</span>
+          <span className="grad-text">{t("আসন্ন ইভেন্ট")}</span>
         </h2>
         {upcomingEvents.length === 0 ? (
-          <EmptyState title="আসন্ন কোনো ইভেন্ট নেই" sub="নতুন ইভেন্টের ঘোষণা নোটিস বোর্ডে পাওয়া যাবে।" href="/notices" cta="নোটিস দেখুন" />
+          <EmptyState
+            title={t("আসন্ন কোনো ইভেন্ট নেই")}
+            sub={t("নতুন ইভেন্টের ঘোষণা নোটিস বোর্ডে পাওয়া যাবে।")}
+            href="/notices"
+            cta={t("নোটিস দেখুন")}
+          />
         ) : (
           <ul className="grid gap-4 md:grid-cols-3">
             {upcomingEvents.slice(0, 6).map((event) => (
               <li key={event.id} className="card p-5">
-                <Badge tone="green">{bnDate(event.startsAt)}</Badge>
+                <Badge tone="green">{bnDate(event.startsAt, locale)}</Badge>
                 <h3 className="mt-3 text-lg font-bold">{event.title}</h3>
                 <p className="muted mt-2 text-sm">{event.description}</p>
                 <p className="muted mt-3 text-sm font-semibold">📍 {event.location}</p>
@@ -333,9 +353,9 @@ export default async function HomePage() {
       </section>
 
       {/* Timeline */}
-      <section aria-label="প্রতিষ্ঠানের ইতিহাস">
+      <section aria-label={t("প্রতিষ্ঠানের ইতিহাস")}>
         <h2 className="mb-6 text-3xl font-bold">
-          <span className="grad-text">আমাদের যাত্রা</span>
+          <span className="grad-text">{t("আমাদের যাত্রা")}</span>
         </h2>
         <ol className="relative space-y-6 border-l-2 pl-6 sm:pl-8" style={{ borderColor: "var(--border)" }}>
           {MILESTONES.map((milestone) => (
@@ -353,11 +373,11 @@ export default async function HomePage() {
               <div className="card p-5">
                 <div className="flex flex-wrap items-baseline gap-3">
                   <span className="text-2xl font-bold" style={{ fontFamily: "var(--font-en)" }}>
-                    {milestone.year}
+                    {t(milestone.year)}
                   </span>
-                  <h3 className="text-lg font-bold">{milestone.title}</h3>
+                  <h3 className="text-lg font-bold">{t(milestone.title)}</h3>
                 </div>
-                <p className="muted mt-2">{milestone.text}</p>
+                <p className="muted mt-2">{t(milestone.text)}</p>
               </div>
             </li>
           ))}
@@ -366,15 +386,17 @@ export default async function HomePage() {
 
       {/* CTA band */}
       <section
-        aria-label="ভর্তির আহ্বান"
+        aria-label={t("ভর্তির আহ্বান")}
         className="print-exact rounded-[28px] px-6 py-10 text-center text-white shadow-[var(--shadow)] sm:px-10"
         style={{ background: "linear-gradient(135deg,#0B1120,#1e2a52 55%,#0e3a4d)" }}
       >
-        <h2 className="text-3xl font-bold sm:text-4xl">আপনার সন্তানের ভবিষ্যৎ শুরু হোক এখান থেকেই</h2>
+        <h2 className="text-3xl font-bold sm:text-4xl">
+          {t("আপনার সন্তানের ভবিষ্যৎ শুরু হোক এখান থেকেই")}
+        </h2>
         <p className="mx-auto mt-3 max-w-2xl text-slate-300">
           {settings.admissionOpen
-            ? "আসন সীমিত — আজই অনলাইনে ভর্তি আবেদন করুন এবং ট্র্যাকিং আইডি দিয়ে অবস্থা জানুন।"
-            : "ভর্তি বিজ্ঞপ্তির জন্য নোটিস বোর্ডে চোখ রাখুন, অথবা ক্যাম্পাস ঘুরে দেখতে যোগাযোগ করুন।"}
+            ? t("আসন সীমিত — আজই অনলাইনে ভর্তি আবেদন করুন এবং ট্র্যাকিং আইডি দিয়ে অবস্থা জানুন।")
+            : t("ভর্তি বিজ্ঞপ্তির জন্য নোটিস বোর্ডে চোখ রাখুন, অথবা ক্যাম্পাস ঘুরে দেখতে যোগাযোগ করুন।")}
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Link
@@ -382,14 +404,14 @@ export default async function HomePage() {
             className="btn"
             style={{ background: "var(--grad)", color: "#fff", border: "none" }}
           >
-            ভর্তি আবেদন করুন
+            {t("ভর্তি আবেদন করুন")}
           </Link>
           <Link
             href="/contact"
             className="btn"
             style={{ background: "rgba(255,255,255,.1)", color: "#fff", border: "1px solid rgba(255,255,255,.35)" }}
           >
-            যোগাযোগ করুন
+            {t("যোগাযোগ করুন")}
           </Link>
         </div>
       </section>

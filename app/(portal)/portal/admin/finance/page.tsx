@@ -3,13 +3,22 @@ import { GenerateInvoicesForm, VerifyOfflineButton } from "@/components/forms-po
 import { EmptyState, PageHead, StatCard, statusBadge } from "@/components/ui";
 import { getSession } from "@/lib/auth";
 import { classLabel, getSettings } from "@/lib/data";
-import { bnDate, monthName, taka } from "@/lib/format";
+import { bnDate, monthName, num, taka } from "@/lib/format";
+import { translator } from "@/lib/i18n";
+import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
-import { SectionCard } from "../../_shared";
+import { SectionCard, yearText } from "../../_shared";
+
+const methodLabel: Record<string, string> = {
+  bkash: "বিকাশ", nagad: "নাগাদ", card: "কার্ড",
+  offline: "অফিসে নগদ", cash: "নগদ",
+};
 
 export default async function AdminFinancePage() {
   const session = await getSession();
   if (!session) redirect("/login?next=/portal/admin/finance");
+  const locale = await getLocale();
+  const t = translator(locale);
   const store = await getStore();
   const [invoices, students, classes, settings] = await Promise.all([
     store.listInvoices(),
@@ -43,22 +52,22 @@ export default async function AdminFinancePage() {
   return (
     <div>
       <PageHead
-        title="ফাইন্যান্স"
-        sub="মাসিক ফির ইনভয়েস তৈরি করুন, আদায় ও বকেয়া দেখুন, অফিসে নগদ পেমেন্ট যাচাই করুন।"
+        title={t("ফাইন্যান্স")}
+        sub={t("মাসিক ফির ইনভয়েস তৈরি করুন, আদায় ও বকেয়া দেখুন, অফিসে নগদ পেমেন্ট যাচাই করুন।")}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
-        <StatCard label="আদায় হয়েছে" value={taka(collected)}
-          hint={`${paid.length}টি ইনভয়েস`} />
-        <StatCard label="বকেয়া" value={taka(dueTotal)}
-          hint={`${due.length}টি ইনভয়েস`} />
-        <StatCard label="আদায়ের হার" value={`${collectionPct}%`}
-          hint={`মোট ইনভয়েসের তুলনায় (মওকুফ ${taka(waivedTotal)}সহ)`} />
-        <StatCard label="ডিফল্ট মাসিক ফি" value={taka(settings.monthlyFeeDefault)}
-          hint="CMS থেকে বদলানো যায়" />
+        <StatCard label={t("আদায় হয়েছে")} value={taka(collected, locale)}
+          hint={t("{n}টি ইনভয়েস", { n: num(paid.length, locale) })} />
+        <StatCard label={t("বকেয়া")} value={taka(dueTotal, locale)}
+          hint={t("{n}টি ইনভয়েস", { n: num(due.length, locale) })} />
+        <StatCard label={t("আদায়ের হার")} value={t("{n}%", { n: num(collectionPct, locale) })}
+          hint={t("মোট ইনভয়েসের তুলনায় (মওকুফ {amount}সহ)", { amount: taka(waivedTotal, locale) })} />
+        <StatCard label={t("ডিফল্ট মাসিক ফি")} value={taka(settings.monthlyFeeDefault, locale)}
+          hint={t("CMS থেকে বদলানো যায়")} />
       </div>
 
-      <SectionCard title="মাসিক ইনভয়েস তৈরি করুন">
+      <SectionCard title={t("মাসিক ইনভয়েস তৈরি করুন")}>
         <GenerateInvoicesForm
           defaultMonth={now.getMonth() + 1}
           defaultYear={now.getFullYear()}
@@ -67,19 +76,19 @@ export default async function AdminFinancePage() {
       </SectionCard>
 
       <div className="mt-6">
-        <SectionCard title={`সব ইনভয়েস (${invoices.length}টি) — বকেয়া আগে`}>
+        <SectionCard title={t("সব ইনভয়েস ({n}টি) — বকেয়া আগে", { n: num(invoices.length, locale) })}>
           {invoices.length === 0 ? (
             <EmptyState
-              title="এখনো কোনো ইনভয়েস নেই"
-              sub="উপরের ফর্ম থেকে এই মাসের ইনভয়েস তৈরি করুন।"
+              title={t("এখনো কোনো ইনভয়েস নেই")}
+              sub={t("উপরের ফর্ম থেকে এই মাসের ইনভয়েস তৈরি করুন।")}
             />
           ) : (
             <div className="table-wrap">
               <table className="data">
                 <thead>
                   <tr>
-                    <th>শিক্ষার্থী</th><th>মাস</th><th>পরিমাণ</th>
-                    <th>শেষ তারিখ</th><th>অবস্থা</th><th>কার্যক্রম</th>
+                    <th>{t("শিক্ষার্থী")}</th><th>{t("মাস")}</th><th>{t("পরিমাণ")}</th>
+                    <th>{t("শেষ তারিখ")}</th><th>{t("অবস্থা")}</th><th>{t("কার্যক্রম")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -94,25 +103,25 @@ export default async function AdminFinancePage() {
                           </div>
                           <div className="muted text-sm">
                             {student
-                              ? `${classLabel(classes, student.classId)} · রোল ${student.rollNo} · ${student.studentCode}`
+                              ? `${classLabel(classes, student.classId)} · ${t("রোল {n}", { n: num(student.rollNo, locale) })} · ${student.studentCode}`
                               : ""}
                           </div>
                         </td>
                         <td className="whitespace-nowrap">
-                          {monthName(inv.month)} {inv.year}
+                          {monthName(inv.month, locale)} {yearText(inv.year, locale)}
                         </td>
                         <td className="whitespace-nowrap">
-                          {taka(inv.amount - inv.discount)}
+                          {taka(inv.amount - inv.discount, locale)}
                           {inv.discount > 0 ? (
-                            <div className="muted text-sm">ছাড় {taka(inv.discount)}</div>
+                            <div className="muted text-sm">{t("ছাড় {amount}", { amount: taka(inv.discount, locale) })}</div>
                           ) : null}
                         </td>
-                        <td className="whitespace-nowrap">{bnDate(inv.dueDate)}</td>
+                        <td className="whitespace-nowrap">{bnDate(inv.dueDate, locale)}</td>
                         <td>
-                          {statusBadge(inv.status)}
+                          {statusBadge(inv.status, locale)}
                           {inv.status === "PAID" ? (
                             <div className="muted text-sm mt-1 break-all">
-                              {inv.method ?? ""}{inv.trxId ? ` · ${inv.trxId}` : ""}
+                              {inv.method ? t(methodLabel[inv.method.toLowerCase()] ?? inv.method) : ""}{inv.trxId ? ` · ${inv.trxId}` : ""}
                             </div>
                           ) : null}
                         </td>
@@ -120,7 +129,7 @@ export default async function AdminFinancePage() {
                           {isDue ? (
                             <VerifyOfflineButton
                               invoiceId={inv.id}
-                              studentName={nameOf.get(inv.studentId) ?? "শিক্ষার্থী"}
+                              studentName={nameOf.get(inv.studentId) ?? t("শিক্ষার্থী")}
                             />
                           ) : (
                             <span className="muted text-sm">—</span>

@@ -1,7 +1,9 @@
+import { translator } from "@/lib/i18n";
+import { localeFromRequest } from "@/lib/i18n-server";
 import { audit, fail, handleStoreError, ok, requireUser } from "@/lib/api";
 import { getStore, uid } from "@/lib/store";
 import type { Assignment, Submission } from "@/lib/types";
-import { assignmentSchema, feedbackSchema, submissionSchema } from "@/lib/validation";
+import { assignmentSchema, feedbackSchema, submissionSchema, validationMessage } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -15,8 +17,8 @@ const withLate = (submissions: Submission[], assignments: Assignment[]) => {
   }));
 };
 
-export async function GET() {
-  const auth = await requireUser();
+export async function GET(req: Request) {
+  const auth = await requireUser(undefined, req);
   if ("response" in auth) return auth.response;
   const store = await getStore();
   const [assignments, submissions] = await Promise.all([
@@ -51,23 +53,26 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const locale = localeFromRequest(req);
+  const t = translator(locale);
   const body = await req.json().catch(() => null) as { kind?: string } | null;
   const store = await getStore();
   try {
     if (body?.kind === "feedback") {
-      const auth = await requireUser(["TEACHER", "ADMIN"]);
+      const auth = await requireUser(["TEACHER", "ADMIN"], req);
       if ("response" in auth) return auth.response;
       const parsed = feedbackSchema.safeParse(body);
-      if (!parsed.success) return fail(400, "invalid_input", "ফিডব্যাক ঠিকভাবে দিন।");
+      if (!parsed.success) return fail(400, "invalid_input",
+      validationMessage(parsed.error, locale) ?? t("ফিডব্যাক ঠিকভাবে দিন।"));
       const submission = (await store.listSubmissions())
         .find((s) => s.id === parsed.data.submissionId);
-      if (!submission) return fail(404, "not_found", "জমা পাওয়া যায়নি।");
+      if (!submission) return fail(404, "not_found", t("জমা পাওয়া যায়নি।"));
       if (auth.user.role === "TEACHER") {
         const teacher = await store.getTeacherByUserId(auth.user.id);
         const assignment = (await store.listAssignments())
           .find((a) => a.id === submission.assignmentId);
         if (!teacher || !assignment || assignment.teacherId !== teacher.id) {
-          return fail(403, "forbidden", "এই অ্যাসাইনমেন্ট আপনার নয়।");
+          return fail(403, "forbidden", t("এই অ্যাসাইনমেন্ট আপনার নয়।"));
         }
       }
       await store.updateSubmissionFeedback(
@@ -77,16 +82,17 @@ export async function POST(req: Request) {
     }
 
     if (body?.kind === "submission") {
-      const auth = await requireUser(["STUDENT"]);
+      const auth = await requireUser(["STUDENT"], req);
       if ("response" in auth) return auth.response;
       const parsed = submissionSchema.safeParse(body);
-      if (!parsed.success) return fail(400, "invalid_input", "জমা দেওয়ার লেখা দিন।");
+      if (!parsed.success) return fail(400, "invalid_input",
+      validationMessage(parsed.error, locale) ?? t("জমা দেওয়ার লেখা দিন।"));
       const student = await store.getStudentByUserId(auth.user.id);
-      if (!student) return fail(403, "forbidden", "শিক্ষার্থী প্রোফাইল পাওয়া যায়নি।");
+      if (!student) return fail(403, "forbidden", t("শিক্ষার্থী প্রোফাইল পাওয়া যায়নি।"));
       const assignment = (await store.listAssignments())
         .find((a) => a.id === parsed.data.assignmentId);
       if (!assignment || assignment.classId !== student.classId) {
-        return fail(403, "forbidden", "এই অ্যাসাইনমেন্ট আপনার শ্রেণির নয়।");
+        return fail(403, "forbidden", t("এই অ্যাসাইনমেন্ট আপনার শ্রেণির নয়।"));
       }
       const submission = await store.upsertSubmission({
         id: uid("subm"), assignmentId: parsed.data.assignmentId,
@@ -102,41 +108,42 @@ export async function POST(req: Request) {
       }, 201);
     }
 
-    const auth = await requireUser(["TEACHER", "ADMIN"]);
+    const auth = await requireUser(["TEACHER", "ADMIN"], req);
     if ("response" in auth) return auth.response;
     const parsed = assignmentSchema.safeParse(body);
-    if (!parsed.success) return fail(400, "invalid_input", "অ্যাসাইনমেন্টের তথ্য ঠিকভাবে দিন।");
+    if (!parsed.success) return fail(400, "invalid_input",
+      validationMessage(parsed.error, locale) ?? t("অ্যাসাইনমেন্টের তথ্য ঠিকভাবে দিন।"));
     const { teacherId: requestedTeacherId, ...fields } = parsed.data;
     const [classes, subjects] = await Promise.all([
       store.listClasses(), store.listSubjects(),
     ]);
     if (!classes.some((c) => c.id === fields.classId)) {
-      return fail(400, "invalid_class", "শ্রেণি পাওয়া যায়নি।");
+      return fail(400, "invalid_class", t("শ্রেণি পাওয়া যায়নি।"));
     }
     if (!subjects.some((s) => s.id === fields.subjectId)) {
-      return fail(400, "invalid_subject", "বিষয় পাওয়া যায়নি।");
+      return fail(400, "invalid_subject", t("বিষয় পাওয়া যায়নি।"));
     }
     let teacherId: string;
     if (auth.user.role === "TEACHER") {
       const teacher = await store.getTeacherByUserId(auth.user.id);
-      if (!teacher) return fail(403, "forbidden", "শিক্ষক প্রোফাইল পাওয়া যায়নি।");
+      if (!teacher) return fail(403, "forbidden", t("শিক্ষক প্রোফাইল পাওয়া যায়নি।"));
       if (!teacher.classIds.includes(fields.classId)) {
-        return fail(403, "forbidden", "এই শ্রেণি আপনার দায়িত্বে নেই।");
+        return fail(403, "forbidden", t("এই শ্রেণি আপনার দায়িত্বে নেই।"));
       }
       if (!teacher.subjectIds.includes(fields.subjectId)) {
-        return fail(403, "forbidden", "এই বিষয় আপনার দায়িত্বে নেই।");
+        return fail(403, "forbidden", t("এই বিষয় আপনার দায়িত্বে নেই।"));
       }
       teacherId = teacher.id;
     } else if (requestedTeacherId) {
       const teachers = await store.listTeachers();
       if (!teachers.some((t) => t.id === requestedTeacherId)) {
-        return fail(400, "invalid_teacher", "শিক্ষক পাওয়া যায়নি।");
+        return fail(400, "invalid_teacher", t("শিক্ষক পাওয়া যায়নি।"));
       }
       teacherId = requestedTeacherId;
     } else {
       const teachers = await store.listTeachers();
       if (teachers.length === 0) {
-        return fail(400, "no_teacher", "আগে একজন শিক্ষক যোগ করুন।");
+        return fail(400, "no_teacher", t("আগে একজন শিক্ষক যোগ করুন।"));
       }
       teacherId = teachers[0].id;
     }
@@ -148,6 +155,6 @@ export async function POST(req: Request) {
     await audit(auth.user, "CREATE", "Assignment", assignment.id, assignment.title);
     return ok({ assignment }, 201);
   } catch (e) {
-    return handleStoreError(e);
+    return handleStoreError(e, req);
   }
 }

@@ -1,15 +1,17 @@
+import { translator } from "@/lib/i18n";
+import { localeFromRequest } from "@/lib/i18n-server";
 import bcrypt from "bcryptjs";
 import { generateTempPassword } from "@/lib/auth";
 import {
   audit, fail, handleStoreError, isUniqueError, ok, requireUser,
 } from "@/lib/api";
 import { getStore, uid } from "@/lib/store";
-import { teacherAssignmentSchema, teacherCreateSchema } from "@/lib/validation";
+import { teacherAssignmentSchema, teacherCreateSchema, validationMessage } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const auth = await requireUser(["ADMIN"]);
+export async function GET(req: Request) {
+  const auth = await requireUser(["ADMIN"], req);
   if ("response" in auth) return auth.response;
   const store = await getStore();
   const [teachers, subjects, classes] = await Promise.all([
@@ -23,15 +25,18 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const auth = await requireUser(["ADMIN"]);
+  const locale = localeFromRequest(req);
+  const t = translator(locale);
+  const auth = await requireUser(["ADMIN"], req);
   if ("response" in auth) return auth.response;
   const parsed = teacherCreateSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return fail(400, "invalid_input", "শিক্ষকের তথ্য ঠিকভাবে দিন।");
+  if (!parsed.success) return fail(400, "invalid_input",
+      validationMessage(parsed.error, locale) ?? t("শিক্ষকের তথ্য ঠিকভাবে দিন।"));
   const store = await getStore();
   try {
     const email = parsed.data.email.toLowerCase();
     if (await store.findUserByEmail(email)) {
-      return fail(409, "email_exists", "এই ইমেইলে আগেই অ্যাকাউন্ট আছে।");
+      return fail(409, "email_exists", t("এই ইমেইলে আগেই অ্যাকাউন্ট আছে।"));
     }
     const subjectIds = parsed.data.subjectIds ?? [];
     const classIds = parsed.data.classIds ?? [];
@@ -39,10 +44,10 @@ export async function POST(req: Request) {
       store.listSubjects(), store.listClasses(),
     ]);
     if (subjectIds.some((id) => !subjects.some((s) => s.id === id))) {
-      return fail(400, "invalid_subject", "একটি বিষয় পাওয়া যায়নি।");
+      return fail(400, "invalid_subject", t("একটি বিষয় পাওয়া যায়নি।"));
     }
     if (classIds.some((id) => !classes.some((c) => c.id === id))) {
-      return fail(400, "invalid_class", "একটি শ্রেণি পাওয়া যায়নি।");
+      return fail(400, "invalid_class", t("একটি শ্রেণি পাওয়া যায়নি।"));
     }
     const userId = uid("usr");
     const tempPassword = generateTempPassword();
@@ -86,39 +91,43 @@ export async function POST(req: Request) {
       throw e;
     }
   } catch (e) {
-    return handleStoreError(e);
+    return handleStoreError(e, req);
   }
 }
 
 /** PATCH /api/admin/teachers {teacherId, subjectIds, classIds} */
 export async function PATCH(req: Request) {
-  const auth = await requireUser(["ADMIN"]);
+  const locale = localeFromRequest(req);
+  const t = translator(locale);
+  const auth = await requireUser(["ADMIN"], req);
   if ("response" in auth) return auth.response;
   const parsed = teacherAssignmentSchema.safeParse(
     await req.json().catch(() => null));
-  if (!parsed.success) return fail(400, "invalid_input", "শিক্ষক, বিষয় ও শ্রেণি ঠিকভাবে দিন।");
+  if (!parsed.success) return fail(400, "invalid_input",
+      validationMessage(parsed.error, locale) ?? t("শিক্ষক, বিষয় ও শ্রেণি ঠিকভাবে দিন।"));
   const store = await getStore();
   try {
     const { teacherId, subjectIds, classIds } = parsed.data;
     const teachers = await store.listTeachers();
     if (!teachers.some((t) => t.id === teacherId)) {
-      return fail(404, "not_found", "শিক্ষক পাওয়া যায়নি।");
+      return fail(404, "not_found", t("শিক্ষক পাওয়া যায়নি।"));
     }
     const [subjects, classes] = await Promise.all([
       store.listSubjects(), store.listClasses(),
     ]);
     if (subjectIds.some((id) => !subjects.some((s) => s.id === id))) {
-      return fail(400, "invalid_subject", "একটি বিষয় পাওয়া যায়নি।");
+      return fail(400, "invalid_subject", t("একটি বিষয় পাওয়া যায়নি।"));
     }
     if (classIds.some((id) => !classes.some((c) => c.id === id))) {
-      return fail(400, "invalid_class", "একটি শ্রেণি পাওয়া যায়নি।");
+      return fail(400, "invalid_class", t("একটি শ্রেণি পাওয়া যায়নি।"));
     }
     const teacher = await store.updateTeacherAssignments(
       teacherId, subjectIds, classIds);
     await audit(auth.user, "UPDATE_ASSIGNMENTS", "Teacher", teacherId,
-      `subjects: ${subjectIds.join(",")}; classes: ${classIds.join(",")}`);
+      t("বিষয়: {subjects}; শ্রেণি: {classes}",
+        { subjects: subjectIds.join(","), classes: classIds.join(",") }));
     return ok({ teacher });
   } catch (e) {
-    return handleStoreError(e);
+    return handleStoreError(e, req);
   }
 }

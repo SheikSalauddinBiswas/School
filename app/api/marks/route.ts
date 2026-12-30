@@ -1,20 +1,25 @@
+import { num } from "@/lib/format";
+import { translator } from "@/lib/i18n";
+import { localeFromRequest } from "@/lib/i18n-server";
 import { audit, fail, handleStoreError, ok, requireUser } from "@/lib/api";
 import { gradeFor } from "@/lib/grades";
 import { getStore, uid } from "@/lib/store";
-import { marksSchema } from "@/lib/validation";
+import { marksSchema, validationMessage } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
 /** Existing marks for UI preload: GET /api/marks?examId&subjectId&classId */
 export async function GET(req: Request) {
-  const auth = await requireUser(["ADMIN", "TEACHER"]);
+  const locale = localeFromRequest(req);
+  const t = translator(locale);
+  const auth = await requireUser(["ADMIN", "TEACHER"], req);
   if ("response" in auth) return auth.response;
   const params = new URL(req.url).searchParams;
   const examId = params.get("examId") ?? "";
   const subjectId = params.get("subjectId") ?? "";
   const classId = params.get("classId") ?? "";
   if (!examId || !subjectId || !classId) {
-    return fail(400, "invalid_input", "পরীক্ষা, বিষয় ও শ্রেণি বেছে নিন।");
+    return fail(400, "invalid_input", t("পরীক্ষা, বিষয় ও শ্রেণি বেছে নিন।"));
   }
   const store = await getStore();
   try {
@@ -23,19 +28,19 @@ export async function GET(req: Request) {
       store.listClasses(), store.listStudents(),
     ]);
     if (!exams.some((e) => e.id === examId)) {
-      return fail(400, "invalid_reference", "পরীক্ষা পাওয়া যায়নি।");
+      return fail(400, "invalid_reference", t("পরীক্ষা পাওয়া যায়নি।"));
     }
     if (!subjects.some((s) => s.id === subjectId)) {
-      return fail(400, "invalid_reference", "বিষয় পাওয়া যায়নি।");
+      return fail(400, "invalid_reference", t("বিষয় পাওয়া যায়নি।"));
     }
     if (!classes.some((c) => c.id === classId)) {
-      return fail(400, "invalid_reference", "শ্রেণি পাওয়া যায়নি।");
+      return fail(400, "invalid_reference", t("শ্রেণি পাওয়া যায়নি।"));
     }
     if (auth.user.role === "TEACHER") {
       const teacher = await store.getTeacherByUserId(auth.user.id);
       if (!teacher || !teacher.subjectIds.includes(subjectId) ||
           !teacher.classIds.includes(classId)) {
-        return fail(403, "forbidden", "এই বিষয়/শ্রেণি আপনার দায়িত্বে নেই।");
+        return fail(403, "forbidden", t("এই বিষয়/শ্রেণি আপনার দায়িত্বে নেই।"));
       }
     }
     const inClass = new Set(
@@ -45,15 +50,18 @@ export async function GET(req: Request) {
         inClass.has(r.studentId));
     return ok({ results, rows: results, examId, subjectId, classId });
   } catch (e) {
-    return handleStoreError(e);
+    return handleStoreError(e, req);
   }
 }
 
 export async function POST(req: Request) {
-  const auth = await requireUser(["ADMIN", "TEACHER"]);
+  const locale = localeFromRequest(req);
+  const t = translator(locale);
+  const auth = await requireUser(["ADMIN", "TEACHER"], req);
   if ("response" in auth) return auth.response;
   const parsed = marksSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return fail(400, "invalid_input", "নম্বর ০–১০০-এর মধ্যে ঠিকভাবে দিন।");
+  if (!parsed.success) return fail(400, "invalid_input",
+      validationMessage(parsed.error, locale) ?? t("নম্বর ০–১০০-এর মধ্যে ঠিকভাবে দিন।"));
   const { examId, subjectId, rows } = parsed.data;
   const store = await getStore();
   try {
@@ -62,16 +70,16 @@ export async function POST(req: Request) {
       store.listClasses(), store.listStudents(),
     ]);
     if (!exams.some((e) => e.id === examId)) {
-      return fail(400, "invalid_reference", "পরীক্ষা পাওয়া যায়নি।");
+      return fail(400, "invalid_reference", t("পরীক্ষা পাওয়া যায়নি।"));
     }
     const subject = subjects.find((s) => s.id === subjectId);
-    if (!subject) return fail(400, "invalid_reference", "বিষয় পাওয়া যায়নি।");
+    if (!subject) return fail(400, "invalid_reference", t("বিষয় পাওয়া যায়নি।"));
 
     let teacherClassIds: string[] | null = null;
     if (auth.user.role === "TEACHER") {
       const teacher = await store.getTeacherByUserId(auth.user.id);
       if (!teacher || !teacher.subjectIds.includes(subjectId)) {
-        return fail(403, "forbidden", "এই বিষয় আপনার দায়িত্বে নেই।");
+        return fail(403, "forbidden", t("এই বিষয় আপনার দায়িত্বে নেই।"));
       }
       teacherClassIds = teacher.classIds;
     }
@@ -81,16 +89,16 @@ export async function POST(req: Request) {
     for (const row of rows) {
       const student = studentById.get(row.studentId);
       if (!student) {
-        return fail(400, "invalid_student", "একজন শিক্ষার্থী পাওয়া যায়নি।");
+        return fail(400, "invalid_student", t("একজন শিক্ষার্থী পাওয়া যায়নি।"));
       }
       if (teacherClassIds && !teacherClassIds.includes(student.classId)) {
         return fail(403, "forbidden",
-          "একজন শিক্ষার্থী আপনার দায়িত্বের শ্রেণির নয়।");
+          t("একজন শিক্ষার্থী আপনার দায়িত্বের শ্রেণির নয়।"));
       }
       const cls = classById.get(student.classId);
       if (!cls || cls.level !== subject.classLevel) {
         return fail(400, "subject_level_mismatch",
-          "এই বিষয় শিক্ষার্থীর শ্রেণির জন্য নয়।");
+          t("এই বিষয় শিক্ষার্থীর শ্রেণির জন্য নয়।"));
       }
     }
 
@@ -103,9 +111,10 @@ export async function POST(req: Request) {
     });
     await store.upsertResults(computed);
     await audit(auth.user, "UPSERT", "Result", examId,
-      `${subjectId}: ${rows.length} জনের নম্বর`);
+      t("{subjectId}: {count} জনের নম্বর",
+        { subjectId, count: num(rows.length, locale) }));
     return ok({ saved: computed.length, results: computed });
   } catch (e) {
-    return handleStoreError(e);
+    return handleStoreError(e, req);
   }
 }

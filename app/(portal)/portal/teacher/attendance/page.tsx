@@ -3,12 +3,15 @@ import { AttendanceForm } from "@/components/forms-portal";
 import { EmptyState, PageHead } from "@/components/ui";
 import { getSession } from "@/lib/auth";
 import { classLabel, todayISO } from "@/lib/data";
+import { translator } from "@/lib/i18n";
+import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
 import { NoProfile, SectionCard } from "../../_shared";
 
 export default async function TeacherAttendancePage() {
   const session = await getSession();
   if (!session) redirect("/login?next=/portal/teacher/attendance");
+  const t = translator(await getLocale());
   const store = await getStore();
   const teacher = await store.getTeacherByUserId(session.id);
   if (!teacher) return <NoProfile what="শিক্ষক" />;
@@ -22,12 +25,12 @@ export default async function TeacherAttendancePage() {
   if (ownClasses.length === 0) {
     return (
       <div>
-        <PageHead title="উপস্থিতি" />
+        <PageHead title={t("উপস্থিতি")} />
         <EmptyState
-          title="আপনার নামে কোনো শ্রেণি বরাদ্দ নেই"
-          sub="শ্রেণি বরাদ্দ পেলে এখান থেকে প্রতিদিনের উপস্থিতি নিতে পারবেন। অ্যাডমিনের সঙ্গে যোগাযোগ করুন।"
+          title={t("আপনার নামে কোনো শ্রেণি বরাদ্দ নেই")}
+          sub={t("শ্রেণি বরাদ্দ পেলে এখান থেকে প্রতিদিনের উপস্থিতি নিতে পারবেন। অ্যাডমিনের সঙ্গে যোগাযোগ করুন।")}
           href="/portal/teacher"
-          cta="ড্যাশবোর্ডে ফিরুন"
+          cta={t("ড্যাশবোর্ডে ফিরুন")}
         />
       </div>
     );
@@ -55,10 +58,10 @@ export default async function TeacherAttendancePage() {
   return (
     <div>
       <PageHead
-        title="উপস্থিতি নিন"
-        sub="শ্রেণি ও তারিখ বেছে প্রতিটি শিক্ষার্থীর অবস্থা চিহ্নিত করে সংরক্ষণ করুন। অনুপস্থিত শিক্ষার্থীর অভিভাবক বার্তা পাবেন।"
+        title={t("উপস্থিতি নিন")}
+        sub={t("শ্রেণি ও তারিখ বেছে প্রতিটি শিক্ষার্থীর অবস্থা চিহ্নিত করে সংরক্ষণ করুন। অনুপস্থিত শিক্ষার্থীর অভিভাবক বার্তা পাবেন।")}
       />
-      <SectionCard title="দৈনিক উপস্থিতি">
+      <SectionCard title={t("দৈনিক উপস্থিতি")}>
         <AttendanceForm
           classes={ownClasses.map((c) => ({ id: c.id, label: classLabel(classes, c.id) }))}
           studentsByClass={studentsByClass}

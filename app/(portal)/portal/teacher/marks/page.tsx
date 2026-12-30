@@ -3,12 +3,16 @@ import { MarksForm } from "@/components/forms-portal";
 import { EmptyState, PageHead } from "@/components/ui";
 import { getSession } from "@/lib/auth";
 import { classLabel } from "@/lib/data";
+import { translator } from "@/lib/i18n";
+import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
-import { NoProfile, SectionCard } from "../../_shared";
+import { NoProfile, SectionCard, yearText } from "../../_shared";
 
 export default async function TeacherMarksPage() {
   const session = await getSession();
   if (!session) redirect("/login?next=/portal/teacher/marks");
+  const locale = await getLocale();
+  const t = translator(locale);
   const store = await getStore();
   const teacher = await store.getTeacherByUserId(session.id);
   if (!teacher) return <NoProfile what="শিক্ষক" />;
@@ -25,16 +29,16 @@ export default async function TeacherMarksPage() {
   if (ownSubjects.length === 0 || ownClasses.length === 0 || exams.length === 0) {
     return (
       <div>
-        <PageHead title="নম্বর দিন" />
+        <PageHead title={t("নম্বর দিন")} />
         <EmptyState
-          title="নম্বর দেওয়ার সেটআপ সম্পূর্ণ নয়"
+          title={t("নম্বর দেওয়ার সেটআপ সম্পূর্ণ নয়")}
           sub={
             exams.length === 0
-              ? "এখনো কোনো পরীক্ষা তৈরি হয়নি। পরীক্ষা তৈরি হলে এখানে নম্বর দিতে পারবেন।"
-              : "আপনার নামে বিষয় বা শ্রেণি বরাদ্দ নেই। অ্যাডমিনকে বরাদ্দ করতে বলুন — তারপর এখান থেকে নম্বর দিতে পারবেন।"
+              ? t("এখনো কোনো পরীক্ষা তৈরি হয়নি। পরীক্ষা তৈরি হলে এখানে নম্বর দিতে পারবেন।")
+              : t("আপনার নামে বিষয় বা শ্রেণি বরাদ্দ নেই। অ্যাডমিনকে বরাদ্দ করতে বলুন — তারপর এখান থেকে নম্বর দিতে পারবেন।")
           }
           href="/portal/teacher"
-          cta="ড্যাশবোর্ডে ফিরুন"
+          cta={t("ড্যাশবোর্ডে ফিরুন")}
         />
       </div>
     );
@@ -59,12 +63,12 @@ export default async function TeacherMarksPage() {
   return (
     <div>
       <PageHead
-        title="নম্বর দিন"
-        sub="পরীক্ষা, বিষয় ও শ্রেণি বেছে নম্বর বসান — গ্রেড ও GPA স্বয়ংক্রিয়ভাবে হিসাব হবে। CSV থেকেও একবারে নম্বর বসানো যায়।"
+        title={t("নম্বর দিন")}
+        sub={t("পরীক্ষা, বিষয় ও শ্রেণি বেছে নম্বর বসান — গ্রেড ও GPA স্বয়ংক্রিয়ভাবে হিসাব হবে। CSV থেকেও একবারে নম্বর বসানো যায়।")}
       />
-      <SectionCard title="নম্বর এন্ট্রি">
+      <SectionCard title={t("নম্বর এন্ট্রি")}>
         <MarksForm
-          exams={exams.map((e) => ({ id: e.id, label: `${e.name} (${e.year})` }))}
+          exams={exams.map((e) => ({ id: e.id, label: `${e.name} (${yearText(e.year, locale)})` }))}
           subjects={ownSubjects.map((s) => ({ id: s.id, label: `${s.name} (${s.code})` }))}
           classes={ownClasses.map((c) => ({ id: c.id, label: classLabel(classes, c.id) }))}
           studentsByClass={studentsByClass}

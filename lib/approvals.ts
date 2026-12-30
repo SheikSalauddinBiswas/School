@@ -1,3 +1,4 @@
+import { translator, type Locale } from "./i18n";
 import { uid, type Store } from "./store";
 import { isPastDateValue, isRealDateOnly } from "./validation";
 
@@ -34,20 +35,22 @@ function dateRange(from: string, to: string): string[] | null {
  */
 export async function applyLeaveDecision(
   store: Store, id: string, status: "APPROVED" | "REJECTED", actorId: string,
+  locale: Locale = "bn",
 ): Promise<DecisionResult> {
+  const t = translator(locale);
   const leave = (await store.listLeave()).find((l) => l.id === id);
-  if (!leave) return notFound("ছুটির আবেদন পাওয়া যায়নি।");
+  if (!leave) return notFound(t("ছুটির আবেদন পাওয়া যায়নি।"));
   if (leave.status !== "PENDING") {
-    return conflict("এই আবেদনের সিদ্ধান্ত আগেই হয়েছে।");
+    return conflict(t("এই আবেদনের সিদ্ধান্ত আগেই হয়েছে।"));
   }
   if (status === "APPROVED" && leave.role === "STUDENT") {
     const student = await store.getStudentByUserId(leave.userId);
     if (student) {
       const days = dateRange(leave.fromDate, leave.toDate);
-      if (!days) return conflict("ছুটির তারিখের পরিসর সঠিক নয়।");
+      if (!days) return conflict(t("ছুটির তারিখের পরিসর সঠিক নয়।"));
       await store.upsertAttendance(days.map((date) => ({
         id: uid("att"), studentId: student.id, date, status: "LEAVE" as const,
-        markedById: actorId, note: "Approved leave",
+        markedById: actorId, note: t("অনুমোদিত ছুটি"),
       })));
     }
   }
@@ -62,48 +65,50 @@ export async function applyLeaveDecision(
  */
 export async function applyProfileDecision(
   store: Store, id: string, status: "APPROVED" | "REJECTED",
+  locale: Locale = "bn",
 ): Promise<DecisionResult> {
+  const t = translator(locale);
   const request = (await store.listProfileRequests()).find((r) => r.id === id);
-  if (!request) return notFound("প্রোফাইল পরিবর্তনের অনুরোধ পাওয়া যায়নি।");
+  if (!request) return notFound(t("প্রোফাইল পরিবর্তনের অনুরোধ পাওয়া যায়নি।"));
   if (request.status !== "PENDING") {
-    return conflict("এই অনুরোধের সিদ্ধান্ত আগেই হয়েছে।");
+    return conflict(t("এই অনুরোধের সিদ্ধান্ত আগেই হয়েছে।"));
   }
   if (status === "REJECTED") {
     await store.updateProfileRequestStatus(id, status);
     return { ok: true };
   }
   const student = await store.getStudent(request.studentId);
-  if (!student) return notFound("শিক্ষার্থী পাওয়া যায়নি।");
+  if (!student) return notFound(t("শিক্ষার্থী পাওয়া যায়নি।"));
   const value = request.requestedValue.trim();
 
   if (request.field === "rollNo") {
-    if (!/^\d+$/.test(value)) return conflict("রোল নম্বর সঠিক নয়।");
+    if (!/^\d+$/.test(value)) return conflict(t("রোল নম্বর সঠিক নয়।"));
     const rollNo = Number(value);
-    if (rollNo < 1 || rollNo > 500) return conflict("রোল নম্বর সঠিক নয়।");
+    if (rollNo < 1 || rollNo > 500) return conflict(t("রোল নম্বর সঠিক নয়।"));
     const clash = (await store.listStudents()).some(
       (s) => s.id !== student.id && s.classId === student.classId && s.rollNo === rollNo);
-    if (clash) return conflict("এই শ্রেণিতে এই রোল নম্বর আগেই আছে।");
+    if (clash) return conflict(t("এই শ্রেণিতে এই রোল নম্বর আগেই আছে।"));
     await store.updateStudent(student.id, { rollNo });
   } else if (request.field === "classId") {
     const cls = (await store.listClasses()).find((c) => c.id === value);
-    if (!cls) return conflict("শ্রেণি পাওয়া যায়নি।");
+    if (!cls) return conflict(t("শ্রেণি পাওয়া যায়নি।"));
     const clash = (await store.listStudents()).some(
       (s) => s.id !== student.id && s.classId === cls.id && s.rollNo === student.rollNo);
     if (clash) {
-      return conflict("নতুন শ্রেণিতে এই রোল নম্বর আগেই আছে — আগে রোল পরিবর্তন করুন।");
+      return conflict(t("নতুন শ্রেণিতে এই রোল নম্বর আগেই আছে — আগে রোল পরিবর্তন করুন।"));
     }
     await store.updateStudent(student.id, { classId: cls.id, section: cls.section });
   } else if (request.field === "dateOfBirth") {
-    if (!isPastDateValue(value)) return conflict("জন্মতারিখ সঠিক নয়।");
+    if (!isPastDateValue(value)) return conflict(t("জন্মতারিখ সঠিক নয়।"));
     const dob = value.length === 10 ? value + "T00:00:00.000Z" : new Date(value).toISOString();
     await store.updateStudent(student.id, { dateOfBirth: dob });
   } else if (request.field === "bloodGroup") {
     if (!BLOOD_GROUPS.includes(value.toUpperCase())) {
-      return conflict("রক্তের গ্রুপ সঠিক নয়।");
+      return conflict(t("রক্তের গ্রুপ সঠিক নয়।"));
     }
     await store.updateStudent(student.id, { bloodGroup: value.toUpperCase() });
   } else {
-    return conflict("অজানা ফিল্ড পরিবর্তন করা যাবে না।");
+    return conflict(t("অজানা ফিল্ড পরিবর্তন করা যাবে না।"));
   }
   await store.updateProfileRequestStatus(id, status);
   return { ok: true };

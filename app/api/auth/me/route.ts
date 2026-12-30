@@ -3,8 +3,8 @@ import { isDemoMode, storeMode } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const auth = await requireUser();
+export async function GET(req: Request) {
+  const auth = await requireUser(undefined, req);
   if ("response" in auth) return auth.response;
   return ok({
     user: auth.user,

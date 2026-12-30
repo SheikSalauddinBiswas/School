@@ -1,3 +1,6 @@
+import { num } from "@/lib/format";
+import { translator } from "@/lib/i18n";
+import { localeFromRequest } from "@/lib/i18n-server";
 import bcrypt from "bcryptjs";
 import { setSessionCookie } from "@/lib/auth";
 import {
@@ -5,25 +8,29 @@ import {
   recordLoginFailure,
 } from "@/lib/api";
 import { getStore } from "@/lib/store";
-import { loginSchema } from "@/lib/validation";
+import { loginSchema, validationMessage } from "@/lib/validation";
 
 // Precomputed bcrypt hash for timing equalisation when the user is missing.
 const DUMMY_HASH = "$2b$10$0lJGfEX/ja9ycwe21BfCI.TUSMX7fSTyTXJVUSkz0Uaq/XyE5gW6.";
 
 export async function POST(req: Request) {
+  const locale = localeFromRequest(req);
+  const t = translator(locale);
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
   if (!rateLimit(`login:${ip}`, 30, 10 * 60 * 1000)) {
-    return fail(429, "rate_limited", "অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।");
+    return fail(429, "rate_limited", t("অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।"));
   }
   const parsed = loginSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return fail(400, "invalid_input", "ইমেইল ও পাসওয়ার্ড ঠিকভাবে দিন।");
+  if (!parsed.success) return fail(400, "invalid_input",
+      validationMessage(parsed.error, locale) ?? t("ইমেইল ও পাসওয়ার্ড ঠিকভাবে দিন।"));
   const email = parsed.data.email.toLowerCase();
   const { password } = parsed.data;
 
   const lockedMs = loginLockRemainingMs(email);
   if (lockedMs > 0) {
     await audit(null, "LOGIN_LOCKED", "User", null, email);
-    return fail(429, "locked", `৫ বার ভুল পাসওয়ার্ড হয়েছে। ${Math.ceil(lockedMs / 60000)} মিনিট পরে আবার চেষ্টা করুন।`);
+    return fail(429, "locked", t("৫ বার ভুল পাসওয়ার্ড হয়েছে। {minutes} মিনিট পরে আবার চেষ্টা করুন।",
+        { minutes: num(Math.ceil(lockedMs / 60000), locale) }));
   }
   const store = await getStore();
   const user = await store.findUserByEmail(email);
@@ -39,10 +46,10 @@ export async function POST(req: Request) {
     const remaining = recordLoginFailure(email);
     if (remaining > 0) {
       await audit(actor, "LOGIN_LOCKOUT", "User", user?.id ?? null,
-        `${email}: 5 failures, locked 15 minutes`);
-      return fail(429, "locked", "৫ বার ভুল পাসওয়ার্ড হয়েছে। ১৫ মিনিটের জন্য লগইন বন্ধ আছে।");
+        t("{email}: ৫ বার ব্যর্থ, ১৫ মিনিট লক", { email }));
+      return fail(429, "locked", t("৫ বার ভুল পাসওয়ার্ড হয়েছে। ১৫ মিনিটের জন্য লগইন বন্ধ আছে।"));
     }
-    return fail(401, "invalid_credentials", "ইমেইল বা পাসওয়ার্ড সঠিক নয়।");
+    return fail(401, "invalid_credentials", t("ইমেইল বা পাসওয়ার্ড সঠিক নয়।"));
   }
   clearLoginFailures(email);
   const session = {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { translator, type Locale } from "./i18n";
 
 /* ------------------------------------------------------------------ */
 /* Helpers (shared by schemas + routes)                                */
@@ -72,6 +73,36 @@ const dateValue = z.string().trim().min(10).max(40)
 
 const noDuplicateStudents = <T extends { rows: { studentId: string }[] }>(v: T) =>
   new Set(v.rows.map((r) => r.studentId)).size === v.rows.length;
+
+/* ------------------------------------------------------------------ */
+/* Localised validation messages                                       */
+/*                                                                     */
+/* Custom schema messages below are Bangla source strings (dictionary  */
+/* keys in lib/i18n-dict/api.ts). Routes surface them through this     */
+/* helper so English mode shows English; zod's built-in messages are  */
+/* never shown (the route's own generic message is the fallback).     */
+/* ------------------------------------------------------------------ */
+
+const CUSTOM_MESSAGES = new Set([
+  "সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)",
+  "সঠিক জন্মতারিখ দিন",
+  "সঠিক তারিখ দিন",
+  "ভবিষ্যতের তারিখে উপস্থিতি দেওয়া যাবে না",
+  "একই শিক্ষার্থী একাধিকবার আছে",
+  "ছবির লিংক /path অথবা https:// দিয়ে শুরু হতে হবে",
+  "পরিবর্তনের জন্য অন্তত একটি তথ্য দিন",
+]);
+
+/** First custom validation message in the request locale, else null. */
+export function validationMessage(
+  error: z.ZodError, locale: Locale,
+): string | null {
+  const t = translator(locale);
+  for (const issue of error.issues) {
+    if (CUSTOM_MESSAGES.has(issue.message)) return t(issue.message);
+  }
+  return null;
+}
 
 /* ------------------------------------------------------------------ */
 /* Schemas                                                             */

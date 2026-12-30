@@ -3,12 +3,15 @@ import { LeaveForm } from "@/components/forms-portal";
 import { PageHead } from "@/components/ui";
 import { getSession } from "@/lib/auth";
 import { classLabel } from "@/lib/data";
+import { translator } from "@/lib/i18n";
+import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
 import { LeaveList, NoProfile, RoutineTable, SectionCard, subjectName } from "../../_shared";
 
 export default async function TeacherLeavePage() {
   const session = await getSession();
   if (!session) redirect("/login?next=/portal/teacher/leave");
+  const t = translator(await getLocale());
   const store = await getStore();
   const teacher = await store.getTeacherByUserId(session.id);
   if (!teacher) return <NoProfile what="শিক্ষক" />;
@@ -25,30 +28,30 @@ export default async function TeacherLeavePage() {
   return (
     <div>
       <PageHead
-        title="ছুটি ও আমার সময়সূচি"
-        sub="ছুটির আবেদন করুন এবং আপনার শ্রেণি ও বিষয়ের সময়সূচি দেখুন।"
+        title={t("ছুটি ও আমার সময়সূচি")}
+        sub={t("ছুটির আবেদন করুন এবং আপনার শ্রেণি ও বিষয়ের সময়সূচি দেখুন।")}
       />
       <div className="grid gap-4 lg:grid-cols-2 items-start">
-        <SectionCard title="ছুটির আবেদন">
+        <SectionCard title={t("ছুটির আবেদন")}>
           <LeaveForm />
         </SectionCard>
-        <SectionCard title="আমার আবেদনসমূহ">
+        <SectionCard title={t("আমার আবেদনসমূহ")}>
           <LeaveList items={mine} />
         </SectionCard>
       </div>
 
       <div className="mt-6">
-        <SectionCard title="আমার ক্লাসের সময়সূচি">
+        <SectionCard title={t("আমার ক্লাসের সময়সূচি")}>
           {ownClasses.length === 0 ? (
             <p className="muted">
-              আপনার নামে কোনো শ্রেণি বরাদ্দ নেই। অ্যাডমিনকে শ্রেণি বরাদ্দ করতে বলুন।
+              {t("আপনার নামে কোনো শ্রেণি বরাদ্দ নেই। অ্যাডমিনকে শ্রেণি বরাদ্দ করতে বলুন।")}
             </p>
           ) : (
             <div className="space-y-5">
               <div className="table-wrap">
                 <table className="data" style={{ minWidth: 420 }}>
                   <thead>
-                    <tr><th>শ্রেণি</th><th>কক্ষ</th><th>আমার বিষয়</th><th>ভূমিকা</th></tr>
+                    <tr><th>{t("শ্রেণি")}</th><th>{t("কক্ষ")}</th><th>{t("আমার বিষয়")}</th><th>{t("ভূমিকা")}</th></tr>
                   </thead>
                   <tbody>
                     {ownClasses.map((c) => (
@@ -58,13 +61,13 @@ export default async function TeacherLeavePage() {
                         <td>
                           {ownSubjects.length
                             ? ownSubjects.map((s) => subjectName(subjects, s.id)).join(", ")
-                            : "বরাদ্দ নেই"}
+                            : t("বরাদ্দ নেই")}
                         </td>
                         <td>
                           {c.classTeacherId === teacher.id ? (
-                            <span className="badge badge-green">শ্রেণি শিক্ষক</span>
+                            <span className="badge badge-green">{t("শ্রেণি শিক্ষক")}</span>
                           ) : (
-                            <span className="badge badge-blue">বিষয় শিক্ষক</span>
+                            <span className="badge badge-blue">{t("বিষয় শিক্ষক")}</span>
                           )}
                         </td>
                       </tr>
@@ -73,7 +76,7 @@ export default async function TeacherLeavePage() {
                 </table>
               </div>
               <div>
-                <h3 className="font-bold mb-3">আজকের পিরিয়ড রুটিন</h3>
+                <h3 className="font-bold mb-3">{t("আজকের পিরিয়ড রুটিন")}</h3>
                 <RoutineTable subjects={ownSubjects.length ? ownSubjects : subjects} />
               </div>
             </div>

@@ -536,6 +536,44 @@ check("promotion renumbers after destination max roll",
   JSON.stringify({ stu15, stu14 }));
 
 
+// --- i18n: Bangla default, English via cm_locale cookie ---
+console.log("i18n language switching");
+const bnHome = await req("/");
+check("default locale is Bangla (html lang=bn)", bnHome.text.includes('lang="bn"'));
+check("Bangla UI on home", bnHome.text.includes("হোম"));
+const en = "cm_locale=en";
+const enHome = await req("/", { cookie: en });
+check("English locale html lang=en", enHome.text.includes('lang="en"'));
+check("English nav on home", enHome.text.includes("Home") && enHome.text.includes("Admission"));
+check("no Bangla nav leftovers on English home",
+  !enHome.text.includes(">হোম<") && !enHome.text.includes(">ভর্তি<"));
+for (const path of ["/about", "/academics", "/notices", "/gallery", "/admission", "/contact", "/login"]) {
+  const r = await req(path, { cookie: en });
+  check(`EN GET ${path} 200 + lang=en`, r.status === 200 && r.text.includes('lang="en"'), `got ${r.status}`);
+}
+const enAdmin = await req("/portal/admin", { cookie: `${admin.cookie}; ${en}` });
+check("EN admin portal renders English tabs",
+  enAdmin.status === 200 && enAdmin.text.includes("Analytics"));
+const enStudent = await req("/portal/student", { cookie: `${student.cookie}; ${en}` });
+check("EN student portal renders", enStudent.status === 200 && enStudent.text.includes("Dashboard"));
+const enChat = await req("/api/chat", {
+  method: "POST", cookie: en, body: { message: "How much is the monthly fee?" },
+});
+check("EN chatbot replies in English",
+  enChat.json?.ok && /fee/i.test(enChat.json.data.reply) && !/[\u0980-\u09F2\u09F4-\u09FF]/.test(enChat.json.data.reply),
+  JSON.stringify(enChat.json?.data));
+const bnChat = await req("/api/chat", {
+  method: "POST", body: { message: "মাসিক ফি কত?" },
+});
+check("BN chatbot replies in Bangla",
+  bnChat.json?.ok && /[\u0980-\u09FF]/.test(bnChat.json.data.reply));
+const enBadLogin = await req("/api/auth/login", {
+  method: "POST", cookie: en, body: { email: "admin@campusmark.edu", password: "wrong-password" },
+});
+check("EN login error in English",
+  enBadLogin.json?.ok === false && !/[\u0980-\u09F2\u09F4-\u09FF]/.test(enBadLogin.json.error?.message ?? ""),
+  JSON.stringify(enBadLogin.json?.error));
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) {
   console.log("Failures:", failures.join("; "));

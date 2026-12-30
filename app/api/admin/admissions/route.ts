@@ -1,34 +1,39 @@
+import { translator } from "@/lib/i18n";
+import { localeFromRequest } from "@/lib/i18n-server";
 import {
   audit, createStudentAccount, fail, handleStoreError, ok, requireUser,
   resolveClassApplied,
 } from "@/lib/api";
 import { getStore } from "@/lib/store";
-import { admissionDecisionSchema } from "@/lib/validation";
+import { admissionDecisionSchema, validationMessage } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const auth = await requireUser(["ADMIN"]);
+export async function GET(req: Request) {
+  const auth = await requireUser(["ADMIN"], req);
   if ("response" in auth) return auth.response;
   const store = await getStore();
   return ok({ admissions: await store.listAdmissions() });
 }
 
 export async function POST(req: Request) {
-  const auth = await requireUser(["ADMIN"]);
+  const locale = localeFromRequest(req);
+  const t = translator(locale);
+  const auth = await requireUser(["ADMIN"], req);
   if ("response" in auth) return auth.response;
   const parsed = admissionDecisionSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return fail(400, "invalid_input", "সিদ্ধান্ত ঠিকভাবে দিন।");
+  if (!parsed.success) return fail(400, "invalid_input",
+      validationMessage(parsed.error, locale) ?? t("সিদ্ধান্ত ঠিকভাবে দিন।"));
   const store = await getStore();
   try {
     const admission = await store.getAdmission(parsed.data.admissionId);
-    if (!admission) return fail(404, "not_found", "আবেদন পাওয়া যায়নি।");
+    if (!admission) return fail(404, "not_found", t("আবেদন পাওয়া যায়নি।"));
 
     // Transitions: only PENDING/SHORTLISTED can move; APPROVED and
     // REJECTED are terminal.
     if (admission.status === "APPROVED" || admission.status === "REJECTED") {
       return fail(409, "already_decided",
-        "এই আবেদনের সিদ্ধান্ত আগেই হয়েছে।");
+        t("এই আবেদনের সিদ্ধান্ত আগেই হয়েছে।"));
     }
 
     if (parsed.data.decision !== "APPROVED") {
@@ -41,23 +46,23 @@ export async function POST(req: Request) {
     // demo mode counts; unpaid production applications cannot approve).
     if (admission.paymentStatus !== "PAID") {
       return fail(409, "payment_pending",
-        "ভর্তি ফি পরিশোধ হয়নি — আগে ফি নিশ্চিত করুন।");
+        t("ভর্তি ফি পরিশোধ হয়নি — আগে ফি নিশ্চিত করুন।"));
     }
     // Exact class match only — never a fallback class.
     const classes = await store.listClasses();
     const cls = resolveClassApplied(classes, admission.classApplied);
     if (!cls) {
       return fail(400, "invalid_class",
-        "আবেদনের শ্রেণি কোনো বিদ্যমান শ্রেণির সঙ্গে মেলেনি।");
+        t("আবেদনের শ্রেণি কোনো বিদ্যমান শ্রেণির সঙ্গে মেলেনি।"));
     }
     const email = admission.email.toLowerCase();
     if (await store.findUserByEmail(email)) {
-      return fail(409, "email_exists", "এই ইমেইলে আগেই একটি অ্যাকাউন্ট আছে।");
+      return fail(409, "email_exists", t("এই ইমেইলে আগেই একটি অ্যাকাউন্ট আছে।"));
     }
     const guardianEmail =
       `guardian.${admission.trackingId.toLowerCase()}@campusmark.edu`;
     if (await store.findUserByEmail(guardianEmail)) {
-      return fail(409, "email_exists", "অভিভাবকের অ্যাকাউন্ট আগেই আছে।");
+      return fail(409, "email_exists", t("অভিভাবকের অ্যাকাউন্ট আগেই আছে।"));
     }
 
     const { student, credentials } = await createStudentAccount(store, {
@@ -94,6 +99,6 @@ export async function POST(req: Request) {
       credentials,
     });
   } catch (e) {
-    return handleStoreError(e);
+    return handleStoreError(e, req);
   }
 }

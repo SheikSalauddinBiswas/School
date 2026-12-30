@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { generateTempPassword, getSession } from "./auth";
 import { getStore, uid, type Store } from "./store";
 import type { ClassRoom, Role, SessionUser, Student } from "./types";
+import { translator } from "./i18n";
+import { localeFromRequest } from "./i18n-server";
 import { normalizePhone } from "./validation";
 
 export function ok(data: unknown, status = 200) {
@@ -20,18 +22,20 @@ export function fail(status: number, code: string, message: string) {
  */
 export async function requireUser(
   roles?: Role[],
+  request?: Request,
 ): Promise<{ user: SessionUser } | { response: NextResponse }> {
+  const t = translator(request ? localeFromRequest(request) : "bn");
   const session = await getSession();
-  if (!session) return { response: fail(401, "unauthenticated", "লগইন করুন।") };
+  if (!session) return { response: fail(401, "unauthenticated", t("লগইন করুন।")) };
   const store = await getStore();
   const record = await store.findUserById(session.id);
   if (!record || !record.isActive) {
-    return { response: fail(401, "unauthenticated", "লগইন করুন।") };
+    return { response: fail(401, "unauthenticated", t("লগইন করুন।")) };
   }
   if ((session.tokenVersion ?? 0) !== record.tokenVersion) {
     return {
       response: fail(401, "session_revoked",
-        "পাসওয়ার্ড পরিবর্তন হয়েছে। আবার লগইন করুন।"),
+        t("পাসওয়ার্ড পরিবর্তন হয়েছে। আবার লগইন করুন।")),
     };
   }
   const user: SessionUser = {
@@ -40,7 +44,7 @@ export async function requireUser(
     mustChangePassword: record.mustChangePassword,
   };
   if (roles && !roles.includes(user.role)) {
-    return { response: fail(403, "forbidden", "এই কাজের অনুমতি আপনার নেই।") };
+    return { response: fail(403, "forbidden", t("এই কাজের অনুমতি আপনার নেই।")) };
   }
   return { user };
 }
@@ -49,18 +53,19 @@ export async function requireUser(
  * Map store errors to calm JSON: unique conflicts -> 409, missing
  * records -> 404, anything else -> 500 (details only in server logs).
  */
-export function handleStoreError(e: unknown): NextResponse {
+export function handleStoreError(e: unknown, request?: Request): NextResponse {
+  const t = translator(request ? localeFromRequest(request) : "bn");
   const code = (e as { code?: unknown } | null)?.code;
   if (code === "P2002" || code === "UNIQUE_CONSTRAINT") {
     return fail(409, "conflict",
-      "এই তথ্য আগেই আছে (ডুপ্লিকেট)। তথ্য যাচাই করে আবার চেষ্টা করুন।");
+      t("এই তথ্য আগেই আছে (ডুপ্লিকেট)। তথ্য যাচাই করে আবার চেষ্টা করুন।"));
   }
   if (code === "P2025" || code === "NOT_FOUND") {
-    return fail(404, "not_found", "তথ্য পাওয়া যায়নি।");
+    return fail(404, "not_found", t("তথ্য পাওয়া যায়নি।"));
   }
   console.error("[api] store error", e);
   return fail(500, "server_error",
-    "সার্ভারে সমস্যা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।");
+    t("সার্ভারে সমস্যা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।"));
 }
 
 export const isUniqueError = (e: unknown) => {

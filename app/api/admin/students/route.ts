@@ -1,16 +1,19 @@
+import { num } from "@/lib/format";
+import { translator } from "@/lib/i18n";
+import { localeFromRequest } from "@/lib/i18n-server";
 import {
   audit, createStudentAccount, fail, handleStoreError, nextStudentSeq, ok,
   requireUser,
 } from "@/lib/api";
 import { todayISO } from "@/lib/data";
 import { getStore, type PromotionUpdate } from "@/lib/store";
-import { studentCreateSchema } from "@/lib/validation";
+import { studentCreateSchema, validationMessage } from "@/lib/validation";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const auth = await requireUser(["ADMIN"]);
+export async function GET(req: Request) {
+  const auth = await requireUser(["ADMIN"], req);
   if ("response" in auth) return auth.response;
   const store = await getStore();
   const [students, classes] = await Promise.all([store.listStudents(), store.listClasses()]);
@@ -22,27 +25,30 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const auth = await requireUser(["ADMIN"]);
+  const locale = localeFromRequest(req);
+  const t = translator(locale);
+  const auth = await requireUser(["ADMIN"], req);
   if ("response" in auth) return auth.response;
   const parsed = studentCreateSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return fail(400, "invalid_input", "শিক্ষার্থীর তথ্য ঠিকভাবে দিন।");
+  if (!parsed.success) return fail(400, "invalid_input",
+      validationMessage(parsed.error, locale) ?? t("শিক্ষার্থীর তথ্য ঠিকভাবে দিন।"));
   const store = await getStore();
   try {
     const email = parsed.data.email.toLowerCase();
     if (await store.findUserByEmail(email)) {
-      return fail(409, "email_exists", "এই ইমেইলে আগেই অ্যাকাউন্ট আছে।");
+      return fail(409, "email_exists", t("এই ইমেইলে আগেই অ্যাকাউন্ট আছে।"));
     }
     const classes = await store.listClasses();
     const cls = classes.find((c) => c.id === parsed.data.classId);
-    if (!cls) return fail(400, "invalid_class", "শ্রেণি পাওয়া যায়নি।");
+    if (!cls) return fail(400, "invalid_class", t("শ্রেণি পাওয়া যায়নি।"));
     const students = await store.listStudents();
     if (students.some((s) => s.classId === cls.id && s.rollNo === parsed.data.rollNo)) {
-      return fail(409, "roll_exists", "এই শ্রেণিতে এই রোল নম্বর আগেই আছে।");
+      return fail(409, "roll_exists", t("এই শ্রেণিতে এই রোল নম্বর আগেই আছে।"));
     }
     const guardianEmail = (parsed.data.guardianEmail ??
       `guardian.stu-${nextStudentSeq(students)}@campusmark.edu`).toLowerCase();
     if (await store.findUserByEmail(guardianEmail)) {
-      return fail(409, "email_exists", "অভিভাবকের ইমেইলে আগেই অ্যাকাউন্ট আছে।");
+      return fail(409, "email_exists", t("অভিভাবকের ইমেইলে আগেই অ্যাকাউন্ট আছে।"));
     }
     const { student, credentials } = await createStudentAccount(store, {
       name: parsed.data.name,
@@ -57,27 +63,30 @@ export async function POST(req: Request) {
     await audit(auth.user, "CREATE", "Student", student.id, student.studentCode);
     return ok({ student, credentials }, 201);
   } catch (e) {
-    return handleStoreError(e);
+    return handleStoreError(e, req);
   }
 }
 
 const promoteSchema = z.object({ classId: z.string().min(1) });
 
 export async function PATCH(req: Request) {
-  const auth = await requireUser(["ADMIN"]);
+  const locale = localeFromRequest(req);
+  const t = translator(locale);
+  const auth = await requireUser(["ADMIN"], req);
   if ("response" in auth) return auth.response;
   const parsed = promoteSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return fail(400, "invalid_input", "শ্রেণি বেছে নিন।");
+  if (!parsed.success) return fail(400, "invalid_input",
+      validationMessage(parsed.error, locale) ?? t("শ্রেণি বেছে নিন।"));
   const store = await getStore();
   try {
     const classes = await store.listClasses();
     const from = classes.find((c) => c.id === parsed.data.classId);
-    if (!from) return fail(400, "invalid_class", "শ্রেণি পাওয়া যায়নি।");
+    if (!from) return fail(400, "invalid_class", t("শ্রেণি পাওয়া যায়নি।"));
     const nextLevel = classes
       .filter((c) => c.level === from.level + 1)
       .sort((a, b) => a.section.localeCompare(b.section));
     const to = nextLevel.find((c) => c.section === from.section) ?? nextLevel[0];
-    if (!to) return fail(400, "no_next_class", "পরের শ্রেণি পাওয়া যায়নি।");
+    if (!to) return fail(400, "no_next_class", t("পরের শ্রেণি পাওয়া যায়নি।"));
 
     const all = await store.listStudents();
     const year = Number(todayISO().slice(0, 4));
@@ -97,11 +106,15 @@ export async function PATCH(req: Request) {
     // All-or-nothing: computed fully first, applied in one store call.
     if (updates.length > 0) await store.promoteStudents(updates);
     await audit(auth.user, "PROMOTE", "ClassRoom", from.id,
-      `${from.name} -> ${to.name}: ${updates.length} জন (বাদ ${skipped} জন)`);
+      t("{from} -> {to}: {count} জন (বাদ {skipped} জন)", {
+        from: from.name, to: to.name,
+        count: num(updates.length, locale),
+        skipped: num(skipped, locale),
+      }));
     return ok({
       promoted: updates.length, skipped, to: to.name, toClassId: to.id,
     });
   } catch (e) {
-    return handleStoreError(e);
+    return handleStoreError(e, req);
   }
 }

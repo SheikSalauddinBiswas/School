@@ -3,12 +3,17 @@ import { PrintButton } from "@/components/print-button";
 import { BarChart, EmptyState, PageHead, StatCard } from "@/components/ui";
 import { getSession } from "@/lib/auth";
 import { classLabel, getSettings, studentBundle } from "@/lib/data";
+import { num } from "@/lib/format";
+import { translator } from "@/lib/i18n";
+import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
-import { NoProfile, SectionCard, subjectName } from "../../_shared";
+import { NoProfile, SectionCard, gpaText, subjectName } from "../../_shared";
 
 export default async function StudentResultsPage() {
   const session = await getSession();
   if (!session) redirect("/login?next=/portal/student/results");
+  const locale = await getLocale();
+  const t = translator(locale);
   const store = await getStore();
   const student = await store.getStudentByUserId(session.id);
   if (!student) return <NoProfile what="শিক্ষার্থী" />;
@@ -22,12 +27,16 @@ export default async function StudentResultsPage() {
   if (bundle.byExam.length === 0) {
     return (
       <div>
-        <PageHead title="আমার রেজাল্ট" sub={`${classLabel(bundle.classes, student.classId)} · রোল ${student.rollNo}`} />
+        <PageHead title={t("আমার রেজাল্ট")}
+          sub={t("{class} · রোল {roll}", {
+            class: classLabel(bundle.classes, student.classId),
+            roll: num(student.rollNo, locale),
+          })} />
         <EmptyState
-          title="এখনো কোনো রেজাল্ট প্রকাশিত হয়নি"
-          sub="পরীক্ষার নম্বর প্রকাশিত হলে এখানে বিষয়ভিত্তিক নম্বর, গ্রেড ও GPA দেখতে পাবেন।"
+          title={t("এখনো কোনো রেজাল্ট প্রকাশিত হয়নি")}
+          sub={t("পরীক্ষার নম্বর প্রকাশিত হলে এখানে বিষয়ভিত্তিক নম্বর, গ্রেড ও GPA দেখতে পাবেন।")}
           href="/portal/student"
-          cta="ড্যাশবোর্ডে ফিরুন"
+          cta={t("ড্যাশবোর্ডে ফিরুন")}
         />
       </div>
     );
@@ -37,62 +46,67 @@ export default async function StudentResultsPage() {
     <div>
       <div className="no-print">
         <PageHead
-          title="আমার রেজাল্ট"
-          sub={`${session.name} · ${classLabel(bundle.classes, student.classId)} · রোল ${student.rollNo} · ${student.studentCode}`}
+          title={t("আমার রেজাল্ট")}
+          sub={t("{name} · {class} · রোল {roll} · {code}", {
+            name: session.name,
+            class: classLabel(bundle.classes, student.classId),
+            roll: num(student.rollNo, locale), code: student.studentCode,
+          })}
         />
 
         <div className="grid gap-4 sm:grid-cols-3 mb-6">
-          <StatCard label="সর্বশেষ GPA" value={latest.gpa.toFixed(2)}
+          <StatCard label={t("সর্বশেষ GPA")} value={gpaText(latest.gpa, locale)}
             hint={latest.exam.name} />
-          <StatCard label="পরীক্ষা হয়েছে" value={String(bundle.byExam.length)}
-            hint="মোট প্রকাশিত রেজাল্ট" />
-          <StatCard label="সেরা GPA"
-            value={Math.max(...bundle.byExam.map((x) => x.gpa)).toFixed(2)}
-            hint="সব পরীক্ষার মধ্যে" />
+          <StatCard label={t("পরীক্ষা হয়েছে")} value={num(bundle.byExam.length, locale)}
+            hint={t("মোট প্রকাশিত রেজাল্ট")} />
+          <StatCard label={t("সেরা GPA")}
+            value={gpaText(Math.max(...bundle.byExam.map((x) => x.gpa)), locale)}
+            hint={t("সব পরীক্ষার মধ্যে")} />
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2 mb-6">
-          <SectionCard title="GPA তুলনা">
+          <SectionCard title={t("GPA তুলনা")}>
             <BarChart
               data={bundle.byExam.map((x) => ({
                 label: x.exam.name,
                 value: x.gpa,
                 max: 5,
               }))}
+              locale={locale}
             />
           </SectionCard>
-          <SectionCard title="মার্কশিট">
+          <SectionCard title={t("মার্কশিট")}>
             <p className="muted">
-              সর্বশেষ পরীক্ষার ({latest.exam.name}) মার্কশিট প্রিন্ট করুন বা PDF হিসেবে সংরক্ষণ করুন।
+              {t("সর্বশেষ পরীক্ষার ({exam}) মার্কশিট প্রিন্ট করুন বা PDF হিসেবে সংরক্ষণ করুন।", { exam: latest.exam.name })}
             </p>
             <div className="mt-4">
-              <PrintButton label="মার্কশিট প্রিন্ট / PDF" />
+              <PrintButton label={t("মার্কশিট প্রিন্ট / PDF")} />
             </div>
           </SectionCard>
         </div>
 
         <div className="space-y-6">
           {[...bundle.byExam].reverse().map(({ exam, rows, gpa }) => (
-            <SectionCard key={exam.id} title={`${exam.name} — GPA ${gpa.toFixed(2)}`}>
+            <SectionCard key={exam.id} title={`${exam.name} — GPA ${gpaText(gpa, locale)}`}>
               <div className="table-wrap">
                 <table className="data" style={{ minWidth: 360 }}>
                   <thead>
-                    <tr><th>বিষয়</th><th>নম্বর</th><th>গ্রেড</th><th>GPA</th></tr>
+                    <tr><th>{t("বিষয়")}</th><th>{t("নম্বর")}</th><th>{t("গ্রেড")}</th><th>GPA</th></tr>
                   </thead>
                   <tbody>
                     {rows.map((r) => (
                       <tr key={r.id}>
                         <td>{subjectName(bundle.subjects, r.subjectId)}</td>
-                        <td>{r.marks}</td>
+                        <td>{num(r.marks, locale)}</td>
                         <td><span className="badge badge-blue">{r.grade}</span></td>
-                        <td>{r.gpa.toFixed(2)}</td>
+                        <td>{gpaText(r.gpa, locale)}</td>
                       </tr>
                     ))}
                     <tr>
-                      <td className="font-bold">সর্বমোট</td>
-                      <td className="font-bold">{rows.reduce((s, r) => s + r.marks, 0)}</td>
+                      <td className="font-bold">{t("সর্বমোট")}</td>
+                      <td className="font-bold">{num(rows.reduce((s, r) => s + r.marks, 0), locale)}</td>
                       <td />
-                      <td className="font-bold">{gpa.toFixed(2)}</td>
+                      <td className="font-bold">{gpaText(gpa, locale)}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -108,20 +122,20 @@ export default async function StudentResultsPage() {
           <div style={{ fontSize: 22, fontWeight: 800 }}>{settings.schoolName}</div>
           <div>{settings.address} · {settings.phone}</div>
           <div style={{ fontSize: 17, fontWeight: 700, marginTop: 8 }}>
-            মার্কশিট — {latest.exam.name}
+            {t("মার্কশিট — {exam}", { exam: latest.exam.name })}
           </div>
         </div>
         <p>
-          নাম: <strong>{session.name}</strong> · শ্রেণি:{" "}
-          <strong>{classLabel(bundle.classes, student.classId)}</strong> · রোল:{" "}
-          <strong>{student.rollNo}</strong> · আইডি: <strong>{student.studentCode}</strong>
+          {t("নাম:")} <strong>{session.name}</strong> · {t("শ্রেণি:")}{" "}
+          <strong>{classLabel(bundle.classes, student.classId)}</strong> · {t("রোল:")}{" "}
+          <strong>{num(student.rollNo, locale)}</strong> · {t("আইডি:")} <strong>{student.studentCode}</strong>
         </p>
         <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 12 }}>
           <thead>
             <tr>
               {["বিষয়", "নম্বর", "গ্রেড", "GPA"].map((h) => (
                 <th key={h} style={{ border: "1px solid #999", padding: 8, textAlign: "left" }}>
-                  {h}
+                  {t(h)}
                 </th>
               ))}
             </tr>
@@ -132,26 +146,26 @@ export default async function StudentResultsPage() {
                 <td style={{ border: "1px solid #999", padding: 8 }}>
                   {subjectName(bundle.subjects, r.subjectId)}
                 </td>
-                <td style={{ border: "1px solid #999", padding: 8 }}>{r.marks}</td>
+                <td style={{ border: "1px solid #999", padding: 8 }}>{num(r.marks, locale)}</td>
                 <td style={{ border: "1px solid #999", padding: 8 }}>{r.grade}</td>
-                <td style={{ border: "1px solid #999", padding: 8 }}>{r.gpa.toFixed(2)}</td>
+                <td style={{ border: "1px solid #999", padding: 8 }}>{gpaText(r.gpa, locale)}</td>
               </tr>
             ))}
             <tr>
-              <td style={{ border: "1px solid #999", padding: 8, fontWeight: 700 }}>সর্বমোট / GPA</td>
+              <td style={{ border: "1px solid #999", padding: 8, fontWeight: 700 }}>{t("সর্বমোট / GPA")}</td>
               <td style={{ border: "1px solid #999", padding: 8, fontWeight: 700 }}>
-                {latest.rows.reduce((s, r) => s + r.marks, 0)}
+                {num(latest.rows.reduce((s, r) => s + r.marks, 0), locale)}
               </td>
               <td style={{ border: "1px solid #999", padding: 8 }} />
               <td style={{ border: "1px solid #999", padding: 8, fontWeight: 700 }}>
-                {latest.gpa.toFixed(2)}
+                {gpaText(latest.gpa, locale)}
               </td>
             </tr>
           </tbody>
         </table>
         <div style={{ display: "flex", justifyContent: "space-between", marginTop: 56 }}>
-          <span>শ্রেণি শিক্ষকের স্বাক্ষর</span>
-          <span>অধ্যক্ষের স্বাক্ষর</span>
+          <span>{t("শ্রেণি শিক্ষকের স্বাক্ষর")}</span>
+          <span>{t("অধ্যক্ষের স্বাক্ষর")}</span>
         </div>
       </div>
     </div>

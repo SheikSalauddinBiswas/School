@@ -1,6 +1,8 @@
+import { translator } from "@/lib/i18n";
+import { localeFromRequest } from "@/lib/i18n-server";
 import { audit, fail, handleStoreError, ok, requireUser } from "@/lib/api";
 import { getStore, uid } from "@/lib/store";
-import { noticeSchema } from "@/lib/validation";
+import { noticeSchema, validationMessage } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -16,10 +18,13 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const auth = await requireUser(["ADMIN"]);
+  const locale = localeFromRequest(req);
+  const t = translator(locale);
+  const auth = await requireUser(["ADMIN"], req);
   if ("response" in auth) return auth.response;
   const parsed = noticeSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return fail(400, "invalid_input", "নোটিসের তথ্য ঠিকভাবে দিন।");
+  if (!parsed.success) return fail(400, "invalid_input",
+      validationMessage(parsed.error, locale) ?? t("নোটিসের তথ্য ঠিকভাবে দিন।"));
   const store = await getStore();
   try {
   const notice = await store.createNotice({
@@ -29,6 +34,6 @@ export async function POST(req: Request) {
   await audit(auth.user, "CREATE", "Notice", notice.id, notice.title);
   return ok({ notice }, 201);
   } catch (e) {
-    return handleStoreError(e);
+    return handleStoreError(e, req);
   }
 }

@@ -12,7 +12,8 @@ import {
 } from "react";
 import { PrintButton } from "@/components/print-button";
 import { Badge, monogram, statusBadge } from "@/components/ui";
-import { bnDate, initials, taka } from "@/lib/format";
+import { useLocale, useT } from "@/components/locale";
+import { bnDate, initials, num, taka } from "@/lib/format";
 
 /* ------------------------------------------------------------------ */
 /* Shared helpers                                                      */
@@ -63,16 +64,17 @@ function Field({
   hint?: string;
   children: ReactNode;
 }) {
+  const t = useT();
   return (
     <div className="field">
       <label className="label" htmlFor={id}>
-        {label}
+        {t(label)}
       </label>
       {children}
-      {hint && !error ? <p className="muted mt-1 text-sm">{hint}</p> : null}
+      {hint && !error ? <p className="muted mt-1 text-sm">{t(hint)}</p> : null}
       {error ? (
         <p className="field-error" id={`${id}-error`} role="alert">
-          {error}
+          {t(error)}
         </p>
       ) : null}
     </div>
@@ -80,23 +82,25 @@ function Field({
 }
 
 function ErrorAlert({ message }: { message: string }) {
+  const t = useT();
   return (
     <div
       role="alert"
       className="alert-error mb-4 rounded-2xl px-4 py-3 font-semibold"
     >
-      {message}
+      {t(message)}
     </div>
   );
 }
 
 function SuccessAlert({ message }: { message: string }) {
+  const t = useT();
   return (
     <div
       role="status"
       className="alert-success mb-4 rounded-2xl px-4 py-3 font-semibold"
     >
-      {message}
+      {t(message)}
     </div>
   );
 }
@@ -150,6 +154,8 @@ export function AdmissionForm({
   admissionOpen: boolean;
   classOptions: string[];
 }) {
+  const t = useT();
+  const locale = useLocale();
   const [step, setStep] = useState(0);
   const [fields, setFields] = useState<AdmissionFields>({
     applicantName: "",
@@ -187,18 +193,17 @@ export function AdmissionForm({
   if (!admissionOpen) {
     return (
       <div className="card p-6 text-center sm:p-8">
-        <Badge tone="amber">ভর্তি বন্ধ</Badge>
-        <h2 className="mt-3 text-2xl font-bold">এই মুহূর্তে অনলাইন ভর্তি বন্ধ আছে</h2>
+        <Badge tone="amber">{t("ভর্তি বন্ধ")}</Badge>
+        <h2 className="mt-3 text-2xl font-bold">{t("এই মুহূর্তে অনলাইন ভর্তি বন্ধ আছে")}</h2>
         <p className="muted mx-auto mt-2 max-w-xl">
-          নতুন ভর্তি বিজ্ঞপ্তি প্রকাশিত হলে এখান থেকে আবেদন করা যাবে। সর্বশেষ তথ্যের জন্য নোটিস বোর্ড
-          দেখুন অথবা অফিসে যোগাযোগ করুন।
+          {t("নতুন ভর্তি বিজ্ঞপ্তি প্রকাশিত হলে এখান থেকে আবেদন করা যাবে। সর্বশেষ তথ্যের জন্য নোটিস বোর্ড দেখুন অথবা অফিসে যোগাযোগ করুন।")}
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           <Link href="/notices" className="btn btn-primary">
-            নোটিস দেখুন
+            {t("নোটিস দেখুন")}
           </Link>
           <Link href="/contact" className="btn">
-            যোগাযোগ করুন
+            {t("যোগাযোগ করুন")}
           </Link>
         </div>
       </div>
@@ -208,9 +213,9 @@ export function AdmissionForm({
   if (success) {
     return (
       <div className="view-in">
-        <SuccessAlert message="আবেদন সফলভাবে জমা হয়েছে। ট্র্যাকিং আইডিটি যত্ন করে রাখুন।" />
+        <SuccessAlert message={t("আবেদন সফলভাবে জমা হয়েছে। ট্র্যাকিং আইডিটি যত্ন করে রাখুন।")} />
         <section
-          aria-label="ভর্তি আবেদনের সারসংক্ষেপ"
+          aria-label={t("ভর্তি আবেদনের সারসংক্ষেপ")}
           className="print-exact overflow-hidden rounded-[24px] text-white shadow-[var(--shadow)]"
           style={{ background: "linear-gradient(135deg,#0B1120,#1e2a52 55%,#0e3a4d)" }}
         >
@@ -219,7 +224,7 @@ export function AdmissionForm({
               <div className="text-lg font-bold" style={{ fontFamily: "var(--font-en)" }}>
                 {schoolName}
               </div>
-              <div className="text-sm opacity-80">ভর্তি আবেদন — Admit Card Summary</div>
+              <div className="text-sm opacity-80">{t("ভর্তি আবেদন — Admit Card Summary")}</div>
             </div>
             <span
               aria-hidden="true"
@@ -231,46 +236,45 @@ export function AdmissionForm({
           </div>
           <dl className="grid gap-4 p-6 sm:grid-cols-2">
             <div>
-              <dt className="text-xs font-bold uppercase tracking-wide opacity-70">ট্র্যাকিং আইডি</dt>
+              <dt className="text-xs font-bold uppercase tracking-wide opacity-70">{t("ট্র্যাকিং আইডি")}</dt>
               <dd className="mt-1 text-2xl font-bold" style={{ fontFamily: "var(--font-en)" }}>
                 {success.trackingId}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-bold uppercase tracking-wide opacity-70">আবেদনের অবস্থা</dt>
-              <dd className="mt-1">{statusBadge(success.status)}</dd>
+              <dt className="text-xs font-bold uppercase tracking-wide opacity-70">{t("আবেদনের অবস্থা")}</dt>
+              <dd className="mt-1">{statusBadge(success.status, locale)}</dd>
             </div>
             <div>
-              <dt className="text-xs font-bold uppercase tracking-wide opacity-70">শিক্ষার্থী</dt>
+              <dt className="text-xs font-bold uppercase tracking-wide opacity-70">{t("শিক্ষার্থী")}</dt>
               <dd className="mt-1 font-bold">{success.applicantName}</dd>
             </div>
             <div>
-              <dt className="text-xs font-bold uppercase tracking-wide opacity-70">আবেদনকৃত শ্রেণি</dt>
+              <dt className="text-xs font-bold uppercase tracking-wide opacity-70">{t("আবেদনকৃত শ্রেণি")}</dt>
               <dd className="mt-1 font-bold">{success.classApplied}</dd>
             </div>
             <div>
-              <dt className="text-xs font-bold uppercase tracking-wide opacity-70">অভিভাবক</dt>
+              <dt className="text-xs font-bold uppercase tracking-wide opacity-70">{t("অভিভাবক")}</dt>
               <dd className="mt-1 font-bold">{success.guardianName}</dd>
             </div>
             <div>
-              <dt className="text-xs font-bold uppercase tracking-wide opacity-70">অভিভাবকের ফোন</dt>
+              <dt className="text-xs font-bold uppercase tracking-wide opacity-70">{t("অভিভাবকের ফোন")}</dt>
               <dd className="mt-1 font-bold">{success.guardianPhone}</dd>
             </div>
           </dl>
           <p className="px-6 pb-6 text-sm opacity-85">
-            আবেদন ফি {taka(ADMISSION_FEE)} — পেমেন্ট অবস্থা:{" "}
-            {success.paymentStatus === "PAID" ? "পরিশোধিত" : success.paymentStatus}
-            {success.simulatedPayment ? " (সিমুলেটেড পেমেন্ট — প্রকৃত টাকা কাটা হয়নি)" : ""}।
-            আবেদনের অবস্থা জানতে ট্র্যাকিং আইডি ও অভিভাবকের ফোন নম্বর লাগবে।
+            {t("আবেদন ফি")} {taka(ADMISSION_FEE, locale)} {t("— পেমেন্ট অবস্থা:")}{" "}
+            {success.paymentStatus === "PAID" ? t("পরিশোধিত") : success.paymentStatus}
+            {success.simulatedPayment ? t(" (সিমুলেটেড পেমেন্ট — প্রকৃত টাকা কাটা হয়নি)") : ""}{t("। আবেদনের অবস্থা জানতে ট্র্যাকিং আইডি ও অভিভাবকের ফোন নম্বর লাগবে।")}
           </p>
         </section>
         <div className="no-print mt-5 flex flex-wrap gap-3">
-          <PrintButton label="সারসংক্ষেপ প্রিন্ট / PDF" />
+          <PrintButton label={t("সারসংক্ষেপ প্রিন্ট / PDF")} />
           <Link href="/admission/track" className="btn btn-primary">
-            আবেদন ট্র্যাক করুন
+            {t("আবেদন ট্র্যাক করুন")}
           </Link>
           <Link href="/" className="btn">
-            হোমে ফিরুন
+            {t("হোমে ফিরুন")}
           </Link>
         </div>
       </div>
@@ -285,26 +289,26 @@ export function AdmissionForm({
   const validateStep = (current: number): boolean => {
     const next: Record<string, string> = {};
     if (current === 0) {
-      if (fields.applicantName.trim().length < 2) next.applicantName = "শিক্ষার্থীর পুরো নাম লিখুন।";
-      if (!fields.classApplied) next.classApplied = "আবেদনকৃত শ্রেণি বাছাই করুন।";
-      if (!fields.dateOfBirth) next.dateOfBirth = "জন্মতারিখ দিন।";
+      if (fields.applicantName.trim().length < 2) next.applicantName = t("শিক্ষার্থীর পুরো নাম লিখুন।");
+      if (!fields.classApplied) next.classApplied = t("আবেদনকৃত শ্রেণি বাছাই করুন।");
+      if (!fields.dateOfBirth) next.dateOfBirth = t("জন্মতারিখ দিন।");
       else if (new Date(fields.dateOfBirth).getTime() >= Date.now())
-        next.dateOfBirth = "জন্মতারিখ অতীতের হতে হবে।";
-      if (!emailOk(fields.email)) next.email = "সঠিক ইমেইল ঠিকানা লিখুন।";
+        next.dateOfBirth = t("জন্মতারিখ অতীতের হতে হবে।");
+      if (!emailOk(fields.email)) next.email = t("সঠিক ইমেইল ঠিকানা লিখুন।");
     }
     if (current === 1) {
-      if (fields.guardianName.trim().length < 2) next.guardianName = "অভিভাবকের পুরো নাম লিখুন।";
+      if (fields.guardianName.trim().length < 2) next.guardianName = t("অভিভাবকের পুরো নাম লিখুন।");
       if (!phoneOk(fields.guardianPhone))
-        next.guardianPhone = "সঠিক মোবাইল নম্বর লিখুন (যেমন 01XXXXXXXXX)।";
+        next.guardianPhone = t("সঠিক মোবাইল নম্বর লিখুন (যেমন 01XXXXXXXXX)।");
     }
     if (current === 2) {
       if (fields.previousSchool.trim().length > 150)
-        next.previousSchool = "প্রতিষ্ঠানের নাম ১৫০ অক্ষরের মধ্যে রাখুন।";
+        next.previousSchool = t("প্রতিষ্ঠানের নাম ১৫০ অক্ষরের মধ্যে রাখুন।");
       if (fields.previousResult.trim().length > 60)
-        next.previousResult = "ফলাফল সংক্ষেপে লিখুন (যেমন GPA 5.00)।";
+        next.previousResult = t("ফলাফল সংক্ষেপে লিখুন (যেমন GPA 5.00)।");
     }
     if (current === 5 && !confirmed) {
-      next.confirmed = "তথ্যগুলো সঠিক — এই ঘরে টিক দিয়ে নিশ্চিত করুন।";
+      next.confirmed = t("তথ্যগুলো সঠিক — এই ঘরে টিক দিয়ে নিশ্চিত করুন।");
     }
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -340,7 +344,7 @@ export function AdmissionForm({
     for (let i = 0; i < STEP_LABELS.length; i++) {
       if (!validateStep(i)) {
         setStep(i);
-        setFormError("কিছু তথ্য বাকি বা ভুল আছে — চিহ্নিত ঘরগুলো ঠিক করুন।");
+        setFormError(t("কিছু তথ্য বাকি বা ভুল আছে — চিহ্নিত ঘরগুলো ঠিক করুন।"));
         return;
       }
     }
@@ -380,30 +384,33 @@ export function AdmissionForm({
   };
 
   const paymentOptions: { value: PaymentMethod; label: string; hint: string }[] = [
-    { value: "bkash", label: "বিকাশ (bKash)", hint: "মোবাইল ব্যাংকিং" },
-    { value: "nagad", label: "নগদ (Nagad)", hint: "মোবাইল ব্যাংকিং" },
-    { value: "card", label: "কার্ড (Card)", hint: "ডেবিট / ক্রেডিট কার্ড" },
+    { value: "bkash", label: t("বিকাশ (bKash)"), hint: t("মোবাইল ব্যাংকিং") },
+    { value: "nagad", label: t("নগদ (Nagad)"), hint: t("মোবাইল ব্যাংকিং") },
+    { value: "card", label: t("কার্ড (Card)"), hint: t("ডেবিট / ক্রেডিট কার্ড") },
   ];
 
   const reviewRows: [string, string][] = [
-    ["শিক্ষার্থীর নাম", fields.applicantName || "—"],
-    ["আবেদনকৃত শ্রেণি", fields.classApplied || "—"],
-    ["জন্মতারিখ", fields.dateOfBirth ? bnDate(fields.dateOfBirth) : "—"],
-    ["ইমেইল", fields.email || "—"],
-    ["অভিভাবক", fields.guardianName || "—"],
-    ["অভিভাবকের ফোন", fields.guardianPhone || "—"],
-    ["পূর্বের প্রতিষ্ঠান", fields.previousSchool || "—"],
-    ["পূর্বের ফলাফল", fields.previousResult || "—"],
-    ["ছবির ফাইল", fields.photoName || "দেওয়া হয়নি"],
+    [t("শিক্ষার্থীর নাম"), fields.applicantName || "—"],
+    [t("আবেদনকৃত শ্রেণি"), fields.classApplied || "—"],
+    [t("জন্মতারিখ"), fields.dateOfBirth ? bnDate(fields.dateOfBirth, locale) : "—"],
+    [t("ইমেইল"), fields.email || "—"],
+    [t("অভিভাবক"), fields.guardianName || "—"],
+    [t("অভিভাবকের ফোন"), fields.guardianPhone || "—"],
+    [t("পূর্বের প্রতিষ্ঠান"), fields.previousSchool || "—"],
+    [t("পূর্বের ফলাফল"), fields.previousResult || "—"],
+    [t("ছবির ফাইল"), fields.photoName || t("দেওয়া হয়নি")],
     [
-      "পেমেন্ট মাধ্যম",
-      `${paymentOptions.find((o) => o.value === fields.paymentMethod)?.label ?? ""} — ${taka(ADMISSION_FEE)} (সিমুলেটেড)`,
+      t("পেমেন্ট মাধ্যম"),
+      t("{method} — {fee} (সিমুলেটেড)", {
+        method: paymentOptions.find((o) => o.value === fields.paymentMethod)?.label ?? "",
+        fee: taka(ADMISSION_FEE, locale),
+      }),
     ],
   ];
 
   return (
-    <form ref={formRef} onSubmit={submit} noValidate aria-label="অনলাইন ভর্তি আবেদন ফর্ম">
-      <ol className="mb-5 flex flex-nowrap gap-2 overflow-x-auto pb-2" aria-label="আবেদনের ধাপ">
+    <form ref={formRef} onSubmit={submit} noValidate aria-label={t("অনলাইন ভর্তি আবেদন ফর্ম")}>
+      <ol className="mb-5 flex flex-nowrap gap-2 overflow-x-auto pb-2" aria-label={t("আবেদনের ধাপ")}>
         {STEP_LABELS.map((label, i) => (
           <li key={label} className="shrink-0">
             <button
@@ -414,7 +421,7 @@ export function AdmissionForm({
               className={`chip ${i === step ? "active" : ""}`}
               style={{ minHeight: 44 }}
             >
-              {i + 1}. {label}
+              {num(i + 1, locale)}. {t(label)}
             </button>
           </li>
         ))}
@@ -426,7 +433,7 @@ export function AdmissionForm({
         aria-valuemin={1}
         aria-valuemax={STEP_LABELS.length}
         aria-valuenow={step + 1}
-        aria-label={`ধাপ ${step + 1} / ${STEP_LABELS.length}: ${STEP_LABELS[step]}`}
+        aria-label={t("ধাপ {step} / {total}: {label}", { step: num(step + 1, locale), total: num(STEP_LABELS.length, locale), label: t(STEP_LABELS[step]) })}
       >
         <div
           className="h-full rounded-full transition-all"
@@ -438,21 +445,21 @@ export function AdmissionForm({
 
       {step === 0 ? (
         <fieldset>
-          <legend className="mb-4 text-xl font-bold" tabIndex={-1} data-step-heading>শিক্ষার্থীর তথ্য</legend>
-          <Field id="adm-name" label="শিক্ষার্থীর পুরো নাম *" error={errors.applicantName}>
+          <legend className="mb-4 text-xl font-bold" tabIndex={-1} data-step-heading>{t("শিক্ষার্থীর তথ্য")}</legend>
+          <Field id="adm-name" label={t("শিক্ষার্থীর পুরো নাম *")} error={errors.applicantName}>
             <input
               id="adm-name"
               className="input"
               value={fields.applicantName}
               onChange={(e) => set("applicantName", e.target.value)}
-              placeholder="যেমন: সাবরিনা ইয়াসমিন"
+              placeholder={t("যেমন: সাবরিনা ইয়াসমিন")}
               autoComplete="name"
               aria-invalid={Boolean(errors.applicantName)}
               aria-describedby={errors.applicantName ? "adm-name-error" : undefined}
             />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field id="adm-class" label="আবেদনকৃত শ্রেণি *" error={errors.classApplied}>
+            <Field id="adm-class" label={t("আবেদনকৃত শ্রেণি *")} error={errors.classApplied}>
               <select
                 id="adm-class"
                 className="select"
@@ -467,7 +474,7 @@ export function AdmissionForm({
                 ))}
               </select>
             </Field>
-            <Field id="adm-dob" label="জন্মতারিখ *" error={errors.dateOfBirth}>
+            <Field id="adm-dob" label={t("জন্মতারিখ *")} error={errors.dateOfBirth}>
               <input
                 id="adm-dob"
                 type="date"
@@ -481,9 +488,9 @@ export function AdmissionForm({
           </div>
           <Field
             id="adm-email"
-            label="ইমেইল ঠিকানা *"
+            label={t("ইমেইল ঠিকানা *")}
             error={errors.email}
-            hint="আবেদন সংক্রান্ত বার্তা এই ইমেইলে পাঠানো হবে।"
+            hint={t("আবেদন সংক্রান্ত বার্তা এই ইমেইলে পাঠানো হবে।")}
           >
             <input
               id="adm-email"
@@ -501,23 +508,23 @@ export function AdmissionForm({
 
       {step === 1 ? (
         <fieldset>
-          <legend className="mb-4 text-xl font-bold" tabIndex={-1} data-step-heading>অভিভাবকের তথ্য</legend>
-          <Field id="adm-guardian" label="অভিভাবকের পুরো নাম *" error={errors.guardianName}>
+          <legend className="mb-4 text-xl font-bold" tabIndex={-1} data-step-heading>{t("অভিভাবকের তথ্য")}</legend>
+          <Field id="adm-guardian" label={t("অভিভাবকের পুরো নাম *")} error={errors.guardianName}>
             <input
               id="adm-guardian"
               className="input"
               value={fields.guardianName}
               onChange={(e) => set("guardianName", e.target.value)}
-              placeholder="যেমন: মো. সেলিম উদ্দিন"
+              placeholder={t("যেমন: মো. সেলিম উদ্দিন")}
               autoComplete="name"
               aria-invalid={Boolean(errors.guardianName)}
             />
           </Field>
           <Field
             id="adm-phone"
-            label="অভিভাবকের মোবাইল নম্বর *"
+            label={t("অভিভাবকের মোবাইল নম্বর *")}
             error={errors.guardianPhone}
-            hint="আবেদন ট্র্যাক করতে এই নম্বরটিই লাগবে — সচল নম্বর দিন।"
+            hint={t("আবেদন ট্র্যাক করতে এই নম্বরটিই লাগবে — সচল নম্বর দিন।")}
           >
             <input
               id="adm-phone"
@@ -536,26 +543,26 @@ export function AdmissionForm({
 
       {step === 2 ? (
         <fieldset>
-          <legend className="mb-4 text-xl font-bold" tabIndex={-1} data-step-heading>পূর্বের প্রতিষ্ঠান ও ফলাফল</legend>
+          <legend className="mb-4 text-xl font-bold" tabIndex={-1} data-step-heading>{t("পূর্বের প্রতিষ্ঠান ও ফলাফল")}</legend>
           <Field
             id="adm-prev-school"
-            label="পূর্বের প্রতিষ্ঠানের নাম"
+            label={t("পূর্বের প্রতিষ্ঠানের নাম")}
             error={errors.previousSchool}
-            hint="প্রথমবার ভর্তি হলে ফাঁকা রাখা যাবে।"
+            hint={t("প্রথমবার ভর্তি হলে ফাঁকা রাখা যাবে।")}
           >
             <input
               id="adm-prev-school"
               className="input"
               value={fields.previousSchool}
               onChange={(e) => set("previousSchool", e.target.value)}
-              placeholder="যেমন: চট্টগ্রাম সরকারি উচ্চ বিদ্যালয়"
+              placeholder={t("যেমন: চট্টগ্রাম সরকারি উচ্চ বিদ্যালয়")}
             />
           </Field>
           <Field
             id="adm-prev-result"
-            label="সর্বশেষ পরীক্ষার ফলাফল"
+            label={t("সর্বশেষ পরীক্ষার ফলাফল")}
             error={errors.previousResult}
-            hint="যেমন GPA 5.00 বা A+ — না থাকলে ফাঁকা রাখুন।"
+            hint={t("যেমন GPA 5.00 বা A+ — না থাকলে ফাঁকা রাখুন।")}
           >
             <input
               id="adm-prev-result"
@@ -570,11 +577,11 @@ export function AdmissionForm({
 
       {step === 3 ? (
         <fieldset>
-          <legend className="mb-4 text-xl font-bold" tabIndex={-1} data-step-heading>শিক্ষার্থীর ছবি</legend>
+          <legend className="mb-4 text-xl font-bold" tabIndex={-1} data-step-heading>{t("শিক্ষার্থীর ছবি")}</legend>
           <Field
             id="adm-photo"
-            label="পাসপোর্ট সাইজ ছবি বাছাই করুন"
-            hint="ডেমো সংস্করণে শুধু ফাইলের নামটি সংরক্ষিত হয়, ছবিটি আপলোড হয় না। মূল ছবি ভর্তি নিশ্চিতের সময় অফিসে জমা দিতে হবে।"
+            label={t("পাসপোর্ট সাইজ ছবি বাছাই করুন")}
+            hint={t("ডেমো সংস্করণে শুধু ফাইলের নামটি সংরক্ষিত হয়, ছবিটি আপলোড হয় না। মূল ছবি ভর্তি নিশ্চিতের সময় অফিসে জমা দিতে হবে।")}
           >
             <input
               id="adm-photo"
@@ -590,31 +597,30 @@ export function AdmissionForm({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={photoPreview}
-                  alt="বাছাই করা ছবির প্রিভিউ"
+                  alt={t("বাছাই করা ছবির প্রিভিউ")}
                   className="h-20 w-20 rounded-2xl object-cover"
                 />
               ) : null}
               <div>
                 <p className="font-bold">{fields.photoName}</p>
                 <button type="button" className="btn btn-sm mt-2" onClick={() => onPhoto(null)}>
-                  ছবি সরান
+                  {t("ছবি সরান")}
                 </button>
               </div>
             </div>
           ) : (
-            <p className="muted">ছবি এখন না দিলেও আবেদন জমা দেওয়া যাবে।</p>
+            <p className="muted">{t("ছবি এখন না দিলেও আবেদন জমা দেওয়া যাবে।")}</p>
           )}
         </fieldset>
       ) : null}
 
       {step === 4 ? (
         <fieldset>
-          <legend className="mb-2 text-xl font-bold" tabIndex={-1} data-step-heading>আবেদন ফি পরিশোধ</legend>
+          <legend className="mb-2 text-xl font-bold" tabIndex={-1} data-step-heading>{t("আবেদন ফি পরিশোধ")}</legend>
           <p className="muted mb-4">
-            আবেদন ফি <strong>{taka(ADMISSION_FEE)}</strong>। এটি সিমুলেটেড পেমেন্ট — ডেমোতে প্রকৃত
-            টাকা কাটা হয় না, মাধ্যম বাছাই করে এগিয়ে যান।
+            {t("আবেদন ফি")} <strong>{taka(ADMISSION_FEE, locale)}</strong>{t("। এটি সিমুলেটেড পেমেন্ট — ডেমোতে প্রকৃত টাকা কাটা হয় না, মাধ্যম বাছাই করে এগিয়ে যান।")}
           </p>
-          <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="পেমেন্ট মাধ্যম">
+          <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label={t("পেমেন্ট মাধ্যম")}>
             {paymentOptions.map((option) => {
               const active = fields.paymentMethod === option.value;
               return (
@@ -634,7 +640,7 @@ export function AdmissionForm({
                   <span className="block font-bold">{option.label}</span>
                   <span className="muted block text-sm">{option.hint}</span>
                   <span className="mt-2 block">
-                    <Badge tone="amber">সিমুলেটেড</Badge>
+                    <Badge tone="amber">{t("সিমুলেটেড")}</Badge>
                   </span>
                 </button>
               );
@@ -645,7 +651,7 @@ export function AdmissionForm({
 
       {step === 5 ? (
         <fieldset>
-          <legend className="mb-4 text-xl font-bold" tabIndex={-1} data-step-heading>তথ্য যাচাই করে জমা দিন</legend>
+          <legend className="mb-4 text-xl font-bold" tabIndex={-1} data-step-heading>{t("তথ্য যাচাই করে জমা দিন")}</legend>
           <dl className="overflow-hidden rounded-2xl border" style={{ borderColor: "var(--border)" }}>
             {reviewRows.map(([label, value], i) => (
               <div
@@ -670,11 +676,11 @@ export function AdmissionForm({
                   setErrors((prev) => ({ ...prev, confirmed: "" }));
                 }}
               />
-              <span>উপরের তথ্যগুলো সঠিক এবং আবেদন জমা দিতে সম্মত আছি।</span>
+              <span>{t("উপরের তথ্যগুলো সঠিক এবং আবেদন জমা দিতে সম্মত আছি।")}</span>
             </label>
             {errors.confirmed ? (
               <p className="field-error" role="alert">
-                {errors.confirmed}
+                {t(errors.confirmed)}
               </p>
             ) : null}
           </div>
@@ -684,20 +690,20 @@ export function AdmissionForm({
       <div className="mt-7 flex flex-wrap gap-3">
         {step > 0 ? (
           <button type="button" className="btn" onClick={goBack} disabled={busy}>
-            ← আগের ধাপ
+            {t("← আগের ধাপ")}
           </button>
         ) : null}
         {step < STEP_LABELS.length - 1 ? (
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            পরের ধাপ →
+            {t("পরের ধাপ →")}
           </button>
         ) : (
           <button type="submit" className="btn btn-primary" disabled={busy} aria-busy={busy}>
-            {busy ? "জমা হচ্ছে…" : "আবেদন জমা দিন"}
+            {busy ? t("জমা হচ্ছে…") : t("আবেদন জমা দিন")}
           </button>
         )}
         <Link href="/admission/track" className="btn">
-          আগের আবেদন ট্র্যাক করুন
+          {t("আগের আবেদন ট্র্যাক করুন")}
         </Link>
       </div>
     </form>
@@ -718,6 +724,8 @@ interface TrackResult {
 }
 
 export function TrackForm() {
+  const t = useT();
+  const locale = useLocale();
   const [trackingId, setTrackingId] = useState("");
   const [guardianPhone, setGuardianPhone] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -729,8 +737,8 @@ export function TrackForm() {
     event.preventDefault();
     if (busy) return;
     const next: Record<string, string> = {};
-    if (trackingId.trim().length < 4) next.trackingId = "ট্র্যাকিং আইডি লিখুন (যেমন ADM-2026-8K2P)।";
-    if (!phoneOk(guardianPhone)) next.guardianPhone = "আবেদনের সময় দেওয়া অভিভাবকের ফোন নম্বর লিখুন।";
+    if (trackingId.trim().length < 4) next.trackingId = t("ট্র্যাকিং আইডি লিখুন (যেমন ADM-2026-8K2P)।");
+    if (!phoneOk(guardianPhone)) next.guardianPhone = t("আবেদনের সময় দেওয়া অভিভাবকের ফোন নম্বর লিখুন।");
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -751,9 +759,9 @@ export function TrackForm() {
 
   return (
     <div>
-      <form onSubmit={submit} noValidate aria-label="ভর্তি আবেদন ট্র্যাক ফর্ম">
+      <form onSubmit={submit} noValidate aria-label={t("ভর্তি আবেদন ট্র্যাক ফর্ম")}>
         {formError ? <ErrorAlert message={formError} /> : null}
-        <Field id="track-id" label="ট্র্যাকিং আইডি *" error={errors.trackingId}>
+        <Field id="track-id" label={t("ট্র্যাকিং আইডি *")} error={errors.trackingId}>
           <input
             id="track-id"
             className="input"
@@ -767,9 +775,9 @@ export function TrackForm() {
         </Field>
         <Field
           id="track-phone"
-          label="অভিভাবকের ফোন নম্বর *"
+          label={t("অভিভাবকের ফোন নম্বর *")}
           error={errors.guardianPhone}
-          hint="নিরাপত্তার জন্য আবেদনের সময় দেওয়া নম্বরটিই দিতে হবে।"
+          hint={t("নিরাপত্তার জন্য আবেদনের সময় দেওয়া নম্বরটিই দিতে হবে।")}
         >
           <input
             id="track-phone"
@@ -784,49 +792,49 @@ export function TrackForm() {
           />
         </Field>
         <button type="submit" className="btn btn-primary" disabled={busy} aria-busy={busy}>
-          {busy ? "খোঁজা হচ্ছে…" : "আবেদনের অবস্থা দেখুন"}
+          {busy ? t("খোঁজা হচ্ছে…") : t("আবেদনের অবস্থা দেখুন")}
         </button>
       </form>
 
       {result ? (
-        <section aria-label="আবেদনের অবস্থা" className="card view-in mt-6 p-5 sm:p-6">
+        <section aria-label={t("আবেদনের অবস্থা")} className="card view-in mt-6 p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="muted text-sm font-semibold">ট্র্যাকিং আইডি</div>
+              <div className="muted text-sm font-semibold">{t("ট্র্যাকিং আইডি")}</div>
               <div className="text-xl font-bold" style={{ fontFamily: "var(--font-en)" }}>
                 {result.trackingId}
               </div>
             </div>
-            {statusBadge(result.status)}
+            {statusBadge(result.status, locale)}
           </div>
           <dl className="mt-5 grid gap-4 sm:grid-cols-2">
             <div>
-              <dt className="muted text-sm font-semibold">শিক্ষার্থী</dt>
+              <dt className="muted text-sm font-semibold">{t("শিক্ষার্থী")}</dt>
               <dd className="font-bold">{result.applicantName}</dd>
             </div>
             <div>
-              <dt className="muted text-sm font-semibold">আবেদনকৃত শ্রেণি</dt>
+              <dt className="muted text-sm font-semibold">{t("আবেদনকৃত শ্রেণি")}</dt>
               <dd className="font-bold">{result.classApplied}</dd>
             </div>
             <div>
-              <dt className="muted text-sm font-semibold">জমার তারিখ</dt>
-              <dd className="font-bold">{bnDate(result.createdAt)}</dd>
+              <dt className="muted text-sm font-semibold">{t("জমার তারিখ")}</dt>
+              <dd className="font-bold">{bnDate(result.createdAt, locale)}</dd>
             </div>
             <div>
-              <dt className="muted text-sm font-semibold">আবেদন ফি</dt>
+              <dt className="muted text-sm font-semibold">{t("আবেদন ফি")}</dt>
               <dd className="font-bold">
-                {result.paymentStatus === "PAID" ? "পরিশোধিত (সিমুলেটেড)" : result.paymentStatus}
+                {result.paymentStatus === "PAID" ? t("পরিশোধিত (সিমুলেটেড)") : result.paymentStatus}
               </dd>
             </div>
           </dl>
           <p className="muted mt-5 text-sm">
             {result.status === "APPROVED"
-              ? "অভিনন্দন! ভর্তি নিশ্চিত করতে প্রয়োজনীয় কাগজপত্র নিয়ে অফিসে যোগাযোগ করুন।"
+              ? t("অভিনন্দন! ভর্তি নিশ্চিত করতে প্রয়োজনীয় কাগজপত্র নিয়ে অফিসে যোগাযোগ করুন।")
               : result.status === "REJECTED"
-                ? "দুঃখিত, এই আবেদনটি গৃহীত হয়নি। বিস্তারিত জানতে অফিসে যোগাযোগ করুন।"
+                ? t("দুঃখিত, এই আবেদনটি গৃহীত হয়নি। বিস্তারিত জানতে অফিসে যোগাযোগ করুন।")
                 : result.status === "SHORTLISTED"
-                  ? "আবেদনটি শর্টলিস্ট হয়েছে। পরবর্তী ধাপের জন্য SMS/ইমেইলের অপেক্ষা করুন।"
-                  : "আবেদনটি যাচাইয়ের অপেক্ষায় আছে। সিদ্ধান্ত হলে জানানো হবে।"}
+                  ? t("আবেদনটি শর্টলিস্ট হয়েছে। পরবর্তী ধাপের জন্য SMS/ইমেইলের অপেক্ষা করুন।")
+                  : t("আবেদনটি যাচাইয়ের অপেক্ষায় আছে। সিদ্ধান্ত হলে জানানো হবে।")}
           </p>
         </section>
       ) : null}
@@ -839,6 +847,7 @@ export function TrackForm() {
 /* ------------------------------------------------------------------ */
 
 export function ContactForm() {
+  const t = useT();
   const [fields, setFields] = useState({ name: "", email: "", phone: "", subject: "", body: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState("");
@@ -854,11 +863,11 @@ export function ContactForm() {
     event.preventDefault();
     if (busy) return;
     const next: Record<string, string> = {};
-    if (fields.name.trim().length < 2) next.name = "আপনার নাম লিখুন।";
-    if (!emailOk(fields.email)) next.email = "সঠিক ইমেইল ঠিকানা লিখুন।";
-    if (fields.phone.trim() && !phoneOk(fields.phone)) next.phone = "সঠিক ফোন নম্বর লিখুন।";
-    if (fields.subject.trim().length < 2) next.subject = "বার্তার বিষয় লিখুন।";
-    if (fields.body.trim().length < 5) next.body = "বার্তাটি একটু বিস্তারিত লিখুন।";
+    if (fields.name.trim().length < 2) next.name = t("আপনার নাম লিখুন।");
+    if (!emailOk(fields.email)) next.email = t("সঠিক ইমেইল ঠিকানা লিখুন।");
+    if (fields.phone.trim() && !phoneOk(fields.phone)) next.phone = t("সঠিক ফোন নম্বর লিখুন।");
+    if (fields.subject.trim().length < 2) next.subject = t("বার্তার বিষয় লিখুন।");
+    if (fields.body.trim().length < 5) next.body = t("বার্তাটি একটু বিস্তারিত লিখুন।");
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -882,7 +891,7 @@ export function ContactForm() {
   if (sent) {
     return (
       <div className="text-center">
-        <SuccessAlert message="ধন্যবাদ! আপনার বার্তা পৌঁছেছে। অফিস থেকে শীঘ্রই যোগাযোগ করা হবে।" />
+        <SuccessAlert message={t("ধন্যবাদ! আপনার বার্তা পৌঁছেছে। অফিস থেকে শীঘ্রই যোগাযোগ করা হবে।")} />
         <button
           type="button"
           className="btn"
@@ -891,28 +900,28 @@ export function ContactForm() {
             setSent(false);
           }}
         >
-          আরেকটি বার্তা পাঠান
+          {t("আরেকটি বার্তা পাঠান")}
         </button>
       </div>
     );
   }
 
   return (
-    <form onSubmit={submit} noValidate aria-label="যোগাযোগ ফর্ম">
+    <form onSubmit={submit} noValidate aria-label={t("যোগাযোগ ফর্ম")}>
       {formError ? <ErrorAlert message={formError} /> : null}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="contact-name" label="আপনার নাম *" error={errors.name}>
+        <Field id="contact-name" label={t("আপনার নাম *")} error={errors.name}>
           <input
             id="contact-name"
             className="input"
             value={fields.name}
             onChange={(e) => set("name", e.target.value)}
-            placeholder="পুরো নাম"
+            placeholder={t("পুরো নাম")}
             autoComplete="name"
             aria-invalid={Boolean(errors.name)}
           />
         </Field>
-        <Field id="contact-email" label="ইমেইল *" error={errors.email}>
+        <Field id="contact-email" label={t("ইমেইল *")} error={errors.email}>
           <input
             id="contact-email"
             type="email"
@@ -926,7 +935,7 @@ export function ContactForm() {
         </Field>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="contact-phone" label="ফোন নম্বর (ঐচ্ছিক)" error={errors.phone}>
+        <Field id="contact-phone" label={t("ফোন নম্বর (ঐচ্ছিক)")} error={errors.phone}>
           <input
             id="contact-phone"
             type="tel"
@@ -939,29 +948,29 @@ export function ContactForm() {
             aria-invalid={Boolean(errors.phone)}
           />
         </Field>
-        <Field id="contact-subject" label="বিষয় *" error={errors.subject}>
+        <Field id="contact-subject" label={t("বিষয় *")} error={errors.subject}>
           <input
             id="contact-subject"
             className="input"
             value={fields.subject}
             onChange={(e) => set("subject", e.target.value)}
-            placeholder="যেমন: ভর্তি সংক্রান্ত জিজ্ঞাসা"
+            placeholder={t("যেমন: ভর্তি সংক্রান্ত জিজ্ঞাসা")}
             aria-invalid={Boolean(errors.subject)}
           />
         </Field>
       </div>
-      <Field id="contact-body" label="বার্তা *" error={errors.body}>
+      <Field id="contact-body" label={t("বার্তা *")} error={errors.body}>
         <textarea
           id="contact-body"
           className="textarea"
           value={fields.body}
           onChange={(e) => set("body", e.target.value)}
-          placeholder="আপনার প্রশ্ন বা বার্তা লিখুন…"
+          placeholder={t("আপনার প্রশ্ন বা বার্তা লিখুন…")}
           aria-invalid={Boolean(errors.body)}
         />
       </Field>
       <button type="submit" className="btn btn-primary" disabled={busy} aria-busy={busy}>
-        {busy ? "পাঠানো হচ্ছে…" : "বার্তা পাঠান"}
+        {busy ? t("পাঠানো হচ্ছে…") : t("বার্তা পাঠান")}
       </button>
     </form>
   );
@@ -992,6 +1001,7 @@ function safeNext(next: string | undefined): string | null {
 }
 
 export function LoginForm({ next, demoAccounts }: { next?: string; demoAccounts?: DemoAccount[] }) {
+  const t = useT();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -1024,25 +1034,25 @@ export function LoginForm({ next, demoAccounts }: { next?: string; demoAccounts?
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const nextErrors: Record<string, string> = {};
-    if (!emailOk(email)) nextErrors.email = "সঠিক ইমেইল ঠিকানা লিখুন।";
-    if (!password) nextErrors.password = "পাসওয়ার্ড লিখুন।";
+    if (!emailOk(email)) nextErrors.email = t("সঠিক ইমেইল ঠিকানা লিখুন।");
+    if (!password) nextErrors.password = t("পাসওয়ার্ড লিখুন।");
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
-    void doLogin(email, password, "লগইন হচ্ছে…");
+    void doLogin(email, password, t("লগইন হচ্ছে…"));
   };
 
   const demoLogin = (account: DemoAccount) => {
     setEmail(account.email);
     setPassword(account.password);
     setErrors({});
-    void doLogin(account.email, account.password, `${account.role} হিসেবে লগইন হচ্ছে…`);
+    void doLogin(account.email, account.password, t("{role} হিসেবে লগইন হচ্ছে…", { role: t(account.role) }));
   };
 
   return (
     <div>
-      <form onSubmit={submit} noValidate aria-label="পোর্টাল লগইন ফর্ম">
+      <form onSubmit={submit} noValidate aria-label={t("পোর্টাল লগইন ফর্ম")}>
         {formError ? <ErrorAlert message={formError} /> : null}
-        <Field id="login-email" label="ইমেইল" error={errors.email}>
+        <Field id="login-email" label={t("ইমেইল")} error={errors.email}>
           <input
             id="login-email"
             type="email"
@@ -1054,7 +1064,7 @@ export function LoginForm({ next, demoAccounts }: { next?: string; demoAccounts?
             aria-invalid={Boolean(errors.email)}
           />
         </Field>
-        <Field id="login-password" label="পাসওয়ার্ড" error={errors.password}>
+        <Field id="login-password" label={t("পাসওয়ার্ড")} error={errors.password}>
           <div className="flex gap-2">
             <input
               id="login-password"
@@ -1072,9 +1082,9 @@ export function LoginForm({ next, demoAccounts }: { next?: string; demoAccounts?
               style={{ minHeight: 48 }}
               onClick={() => setShowPassword((v) => !v)}
               aria-pressed={showPassword}
-              aria-label={showPassword ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখান"}
+              aria-label={showPassword ? t("পাসওয়ার্ড লুকান") : t("পাসওয়ার্ড দেখান")}
             >
-              {showPassword ? "লুকান" : "দেখান"}
+              {showPassword ? t("লুকান") : t("দেখান")}
             </button>
           </div>
         </Field>
@@ -1085,16 +1095,16 @@ export function LoginForm({ next, demoAccounts }: { next?: string; demoAccounts?
           aria-busy={busy}
           style={{ minHeight: 52 }}
         >
-          {busy ? busyLabel || "লগইন হচ্ছে…" : "লগইন করুন"}
+          {busy ? busyLabel || t("লগইন হচ্ছে…") : t("লগইন করুন")}
         </button>
         <p className="muted mt-3 text-center text-sm">
-          পাসওয়ার্ড ভুলে গেছেন? প্রতিষ্ঠানের অফিসে যোগাযোগ করুন — অ্যাডমিন নতুন পাসওয়ার্ড দিতে পারবেন।
+          {t("পাসওয়ার্ড ভুলে গেছেন? প্রতিষ্ঠানের অফিসে যোগাযোগ করুন — অ্যাডমিন নতুন পাসওয়ার্ড দিতে পারবেন।")}
         </p>
       </form>
 
       {demoAccounts && demoAccounts.length > 0 ? (
       <div className="mt-7 border-t pt-6" style={{ borderColor: "var(--border)" }}>
-        <h2 className="text-center font-bold">ডেমো অ্যাকাউন্টে এক ক্লিকে লগইন</h2>
+        <h2 className="text-center font-bold">{t("ডেমো অ্যাকাউন্টে এক ক্লিকে লগইন")}</h2>
         <div className="mt-4 grid grid-cols-2 gap-3">
           {demoAccounts.map((account) => (
             <button
@@ -1104,9 +1114,9 @@ export function LoginForm({ next, demoAccounts }: { next?: string; demoAccounts?
               style={{ minHeight: 44 }}
               disabled={busy}
               onClick={() => demoLogin(account)}
-              aria-label={`${account.role} ডেমো অ্যাকাউন্টে লগইন করুন`}
+              aria-label={t("{role} ডেমো অ্যাকাউন্টে লগইন করুন", { role: t(account.role) })}
             >
-              <span className="block font-bold">{account.role}</span>
+              <span className="block font-bold">{t(account.role)}</span>
               <span className="muted block break-all text-xs" style={{ fontFamily: "var(--font-en)" }}>
                 {account.email}
               </span>
@@ -1120,8 +1130,7 @@ export function LoginForm({ next, demoAccounts }: { next?: string; demoAccounts?
           role="note"
           className="note-warning mt-4 rounded-2xl px-4 py-3 text-sm font-semibold"
         >
-          সতর্কতা: এগুলো ডেমো পাসওয়ার্ড। প্রকৃত শিক্ষার্থীর তথ্য ব্যবহারের আগে অবশ্যই সব ডেমো
-          পাসওয়ার্ড পরিবর্তন/মুছে ফেলতে হবে।
+          {t("সতর্কতা: এগুলো ডেমো পাসওয়ার্ড। প্রকৃত শিক্ষার্থীর তথ্য ব্যবহারের আগে অবশ্যই সব ডেমো পাসওয়ার্ড পরিবর্তন/মুছে ফেলতে হবে।")}
         </p>
       </div>
       ) : null}
@@ -1142,18 +1151,21 @@ export interface TeacherCardData {
 }
 
 export function TeachersFilter({ teachers }: { teachers: TeacherCardData[] }) {
+  const t = useT();
+  const locale = useLocale();
   const [query, setQuery] = useState("");
-  const [department, setDepartment] = useState("সব বিভাগ");
+  // null = all departments (sentinel stays language-independent).
+  const [department, setDepartment] = useState<string | null>(null);
 
   const departments = useMemo(
-    () => ["সব বিভাগ", ...Array.from(new Set(teachers.map((t) => t.department)))],
+    () => [null, ...Array.from(new Set(teachers.map((teacher) => teacher.department)))],
     [teachers],
   );
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return teachers.filter((teacher) => {
-      if (department !== "সব বিভাগ" && teacher.department !== department) return false;
+      if (department !== null && teacher.department !== department) return false;
       if (!q) return true;
       return [teacher.name, teacher.designation, teacher.department, teacher.employeeId]
         .join(" ")
@@ -1166,7 +1178,7 @@ export function TeachersFilter({ teachers }: { teachers: TeacherCardData[] }) {
     <div>
       <div className="field">
         <label className="label" htmlFor="teacher-search">
-          শিক্ষক খুঁজুন
+          {t("শিক্ষক খুঁজুন")}
         </label>
         <input
           id="teacher-search"
@@ -1174,41 +1186,41 @@ export function TeachersFilter({ teachers }: { teachers: TeacherCardData[] }) {
           className="input"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="নাম, পদবি, বিভাগ বা আইডি লিখুন…"
+          placeholder={t("নাম, পদবি, বিভাগ বা আইডি লিখুন…")}
         />
       </div>
-      <div className="mb-6 flex gap-2 overflow-x-auto pb-2" role="group" aria-label="বিভাগ অনুযায়ী ছাঁকুন">
+      <div className="mb-6 flex gap-2 overflow-x-auto pb-2" role="group" aria-label={t("বিভাগ অনুযায়ী ছাঁকুন")}>
         {departments.map((dept) => (
           <button
-            key={dept}
+            key={dept ?? "__all__"}
             type="button"
             className={`chip ${department === dept ? "active" : ""}`}
             style={{ minHeight: 44 }}
             aria-pressed={department === dept}
             onClick={() => setDepartment(dept)}
           >
-            {dept}
+            {dept ?? t("সব বিভাগ")}
           </button>
         ))}
       </div>
 
       <p className="muted mb-4 text-sm font-semibold" aria-live="polite">
-        {shown.length} জন শিক্ষক দেখানো হচ্ছে
+        {t("{n} জন শিক্ষক দেখানো হচ্ছে", { n: num(shown.length, locale) })}
       </p>
 
       {shown.length === 0 ? (
         <div className="card p-8 text-center">
-          <div className="text-xl font-bold">কোনো শিক্ষক পাওয়া যায়নি</div>
-          <p className="muted mt-2">অন্য নাম বা বিভাগ দিয়ে খুঁজে দেখুন।</p>
+          <div className="text-xl font-bold">{t("কোনো শিক্ষক পাওয়া যায়নি")}</div>
+          <p className="muted mt-2">{t("অন্য নাম বা বিভাগ দিয়ে খুঁজে দেখুন।")}</p>
           <button
             type="button"
             className="btn btn-primary mt-4"
             onClick={() => {
               setQuery("");
-              setDepartment("সব বিভাগ");
+              setDepartment(null);
             }}
           >
-            সব শিক্ষক দেখুন
+            {t("সব শিক্ষক দেখুন")}
           </button>
         </div>
       ) : (
@@ -1229,7 +1241,7 @@ export function TeachersFilter({ teachers }: { teachers: TeacherCardData[] }) {
                 </div>
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <Badge tone="blue">{teacher.department} বিভাগ</Badge>
+                <Badge tone="blue">{t("{department} বিভাগ", { department: teacher.department })}</Badge>
                 <span className="muted text-sm font-semibold" style={{ fontFamily: "var(--font-en)" }}>
                   {teacher.employeeId}
                 </span>

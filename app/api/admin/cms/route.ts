@@ -1,12 +1,14 @@
+import { translator } from "@/lib/i18n";
+import { localeFromRequest } from "@/lib/i18n-server";
 import { audit, fail, handleStoreError, ok, requireUser } from "@/lib/api";
 import { getStore, uid } from "@/lib/store";
-import { eventSchema, gallerySchema, noticeSchema, settingsSchema } from "@/lib/validation";
+import { eventSchema, gallerySchema, noticeSchema, settingsSchema, validationMessage } from "@/lib/validation";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const auth = await requireUser(["ADMIN"]);
+export async function GET(req: Request) {
+  const auth = await requireUser(["ADMIN"], req);
   if ("response" in auth) return auth.response;
   const store = await getStore();
   const [settings, notices, gallery, events] = await Promise.all([
@@ -18,16 +20,20 @@ export async function GET() {
 const bodySchema = z.object({ kind: z.enum(["notice", "gallery", "event", "settings"]) }).passthrough();
 
 export async function POST(req: Request) {
-  const auth = await requireUser(["ADMIN"]);
+  const locale = localeFromRequest(req);
+  const t = translator(locale);
+  const auth = await requireUser(["ADMIN"], req);
   if ("response" in auth) return auth.response;
   const raw = await req.json().catch(() => null);
   const head = bodySchema.safeParse(raw);
-  if (!head.success) return fail(400, "invalid_input", "তথ্য ঠিকভাবে দিন।");
+  if (!head.success) return fail(400, "invalid_input",
+      validationMessage(head.error, locale) ?? t("তথ্য ঠিকভাবে দিন।"));
   const store = await getStore();
   try {
     if (head.data.kind === "notice") {
       const parsed = noticeSchema.safeParse(raw);
-      if (!parsed.success) return fail(400, "invalid_input", "নোটিসের তথ্য ঠিকভাবে দিন।");
+      if (!parsed.success) return fail(400, "invalid_input",
+      validationMessage(parsed.error, locale) ?? t("নোটিসের তথ্য ঠিকভাবে দিন।"));
       const notice = await store.createNotice({
         id: uid("ntc"), ...parsed.data, fileName: null,
         publishedAt: new Date().toISOString(),
@@ -37,25 +43,28 @@ export async function POST(req: Request) {
     }
     if (head.data.kind === "gallery") {
       const parsed = gallerySchema.safeParse(raw);
-      if (!parsed.success) return fail(400, "invalid_input", "গ্যালারির তথ্য ঠিকভাবে দিন।");
+      if (!parsed.success) return fail(400, "invalid_input",
+      validationMessage(parsed.error, locale) ?? t("গ্যালারির তথ্য ঠিকভাবে দিন।"));
       const item = await store.createGalleryItem({ id: uid("gal"), ...parsed.data, kind: "image" });
       await audit(auth.user, "CREATE", "GalleryItem", item.id, item.title);
       return ok({ item }, 201);
     }
     if (head.data.kind === "event") {
       const parsed = eventSchema.safeParse(raw);
-      if (!parsed.success) return fail(400, "invalid_input", "ইভেন্টের তথ্য ঠিকভাবে দিন।");
+      if (!parsed.success) return fail(400, "invalid_input",
+      validationMessage(parsed.error, locale) ?? t("ইভেন্টের তথ্য ঠিকভাবে দিন।"));
       const event = await store.createEvent({ id: uid("evt"), ...parsed.data });
       await audit(auth.user, "CREATE", "Event", event.id, event.title);
       return ok({ event }, 201);
     }
     const parsed = settingsSchema.safeParse(raw);
-    if (!parsed.success) return fail(400, "invalid_input", "সেটিংস ঠিকভাবে দিন।");
+    if (!parsed.success) return fail(400, "invalid_input",
+      validationMessage(parsed.error, locale) ?? t("সেটিংস ঠিকভাবে দিন।"));
     const settings = await store.updateSettings(parsed.data);
     await audit(auth.user, "UPDATE", "SiteSettings", "main", Object.keys(parsed.data).join(", "));
     return ok({ settings });
   } catch (e) {
-    return handleStoreError(e);
+    return handleStoreError(e, req);
   }
 }
 
@@ -69,10 +78,13 @@ const deleteSchema = z.union([
 ]);
 
 export async function DELETE(req: Request) {
-  const auth = await requireUser(["ADMIN"]);
+  const locale = localeFromRequest(req);
+  const t = translator(locale);
+  const auth = await requireUser(["ADMIN"], req);
   if ("response" in auth) return auth.response;
   const parsed = deleteSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return fail(400, "invalid_input", "মুছতে আইটেম বেছে নিন।");
+  if (!parsed.success) return fail(400, "invalid_input",
+      validationMessage(parsed.error, locale) ?? t("মুছতে আইটেম বেছে নিন।"));
   const store = await getStore();
   const kind = "kind" in parsed.data ? parsed.data.kind : "notice";
   const id = "kind" in parsed.data ? parsed.data.id : parsed.data.noticeId;
@@ -85,6 +97,6 @@ export async function DELETE(req: Request) {
     await audit(auth.user, "DELETE", entity, id, "");
     return ok({ deleted: true });
   } catch (e) {
-    return handleStoreError(e);
+    return handleStoreError(e, req);
   }
 }

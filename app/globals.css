@@ -249,6 +249,34 @@ html[data-theme="light"] .orb { opacity: 0.32; }
   padding: 12px 18px; border-radius: 14px; box-shadow: var(--shadow); font-weight: 600;
 }
 
+
+/* animated language icon toggle */
+.lang-icon-btn { position: relative; overflow: hidden; flex-shrink: 0; }
+.lang-icon-btn:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyan) 28%, transparent); }
+.lang-icon-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.lang-icon-inner {
+  position: relative; display: grid; place-items: center; color: var(--cyan);
+  animation: langFlip 0.55s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.lang-icon-btn:hover .lang-icon-inner svg { transform: rotate(24deg); }
+.lang-icon-inner svg { transition: transform 0.45s cubic-bezier(0.34, 1.4, 0.64, 1); }
+.lang-icon-letter {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: 0.68rem; font-weight: 800; line-height: 1; color: var(--text);
+  text-shadow: 0 0 6px var(--surface-solid), 0 0 6px var(--surface-solid);
+  animation: langLetter 0.55s ease;
+}
+@keyframes langFlip {
+  0% { transform: rotateY(90deg) scale(0.7); opacity: 0.2; }
+  60% { transform: rotateY(-14deg) scale(1.12); opacity: 1; }
+  100% { transform: rotateY(0) scale(1); opacity: 1; }
+}
+@keyframes langLetter {
+  0% { transform: scale(0.4); opacity: 0; }
+  55% { transform: scale(1.25); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -282,3 +310,5 @@ html[data-theme="light"] .orb { opacity: 0.32; }
   a { color: #000; }
   table.data th, table.data td { border-bottom: 1px solid #ccc; }
 }
+
+@media (prefers-reduced-motion: reduce){.lang-icon-inner,.lang-icon-letter{animation:none}.lang-icon-inner svg{transition:none}}
