@@ -2,11 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Donut, PageHead, StatCard } from "@/components/ui";
 import { getSession } from "@/lib/auth";
-import { classLabel, studentBundle } from "@/lib/data";
+import { classLabel, studentDashboardBundle } from "@/lib/data";
 import { monthName, num, taka } from "@/lib/format";
 import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
-import { getStore } from "@/lib/store";
 import { listCachedNotices } from "@/lib/public-data";
 import { NoProfile, NoticeList, NotificationList, RoutineTable, SectionCard, gpaText, requireRole, subjectsForLevel, yearText } from "../_shared";
 import { loc, locField } from "@/lib/content-i18n";
@@ -17,14 +16,14 @@ export default async function StudentDashboardPage() {
   requireRole(session, "STUDENT");
   const locale = await getLocale();
   const t = translator(locale);
-  const store = await getStore();
-  const student = await store.getStudentByUserId(session.id);
-  if (!student) return <NoProfile what="শিক্ষার্থী" />;
-
+  // One store query for the student's rows (see studentDashboardBundle),
+  // in parallel with cached notices — no sequential student-then-bundle.
   const [bundle, notices] = await Promise.all([
-    studentBundle(student),
+    studentDashboardBundle(session.id),
     listCachedNotices(),
   ]);
+  if (!bundle) return <NoProfile what="শিক্ষার্থী" />;
+  const { student } = bundle;
   const latestGpa = bundle.byExam[bundle.byExam.length - 1];
   const pendingAssignments = bundle.assignments.filter(
     (a) => !bundle.submissions.some((s) => s.assignmentId === a.id),

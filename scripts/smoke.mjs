@@ -100,6 +100,9 @@ const teacher = await login("teacher@campusmark.edu", "teacher123");
 check("teacher login", teacher.json?.ok);
 const student = await login("student@campusmark.edu", "student123");
 check("student login", student.json?.ok);
+check("login returns portal destination",
+  student.json?.data?.destination === "/portal/student",
+  JSON.stringify(student.json?.data?.destination));
 const guardian = await login("guardian@campusmark.edu", "guardian123");
 check("guardian login", guardian.json?.ok);
 

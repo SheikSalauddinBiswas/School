@@ -23,6 +23,24 @@ export const uniqueError = (what: string) =>
 export const notFoundError = (what: string) =>
   new StoreError("P2025", `${what} not found`);
 
+/**
+ * Everything the student dashboard renders, fetched as ONE store call.
+ * Prisma implements it as a single relation query (one Neon round
+ * trip); the previous path ran getStudentByUserId and then seven
+ * parallel list queries, which serialise badly when the pooled
+ * connection limit is low.
+ */
+export interface StudentDashboardData {
+  student: Student;
+  attendance: Attendance[];
+  results: ResultRow[];
+  invoices: FeeInvoice[];
+  assignments: Assignment[];
+  submissions: Submission[];
+  /** Latest first, capped at what the dashboard shows. */
+  notifications: AppNotification[];
+}
+
 export interface PromotionUpdate {
   id: string; classId: string; section: string;
   rollNo: number; lastPromotedYear: number;
@@ -58,6 +76,8 @@ export interface Store {
   listStudents(): Promise<Student[]>;
   getStudent(id: string): Promise<Student | null>;
   getStudentByUserId(userId: string): Promise<Student | null>;
+  /** Dashboard bundle in one query; null when the user has no student profile. */
+  getStudentDashboard(userId: string): Promise<StudentDashboardData | null>;
   createStudent(s: Student): Promise<Student>;
   updateStudent(id: string, patch: Partial<Student>): Promise<Student>;
   deleteStudent(id: string): Promise<void>;
@@ -148,9 +168,24 @@ export interface Store {
 let cached: Store | null = null;
 let cachedPromise: Promise<Store> | null = null;
 
-export async function getStore(): Promise<Store> {
+/**
+ * Resolve the store. By default this waits for the one-per-instance
+ * seed check, so first-run seeding is complete before any read.
+ *
+ * `waitForSeed: false` is for latency-critical reads (login, student
+ * dashboard): the seed check (one Neon round trip on a cold instance)
+ * starts in the background and the caller queries immediately. A
+ * caller that finds nothing must `await store.ensureSeeded()` and
+ * retry once, which preserves first-run behaviour on an empty
+ * database while removing the seed round trip from the happy path.
+ */
+export async function getStore(
+  options?: { waitForSeed?: boolean },
+): Promise<Store> {
+  const waitForSeed = options?.waitForSeed ?? true;
   if (cached) {
-    await cached.ensureSeeded();
+    if (waitForSeed) await cached.ensureSeeded();
+    else void cached.ensureSeeded().catch(() => null);
     return cached;
   }
   // Dedupe concurrent cold-instance initialisation.
@@ -163,10 +198,12 @@ export async function getStore(): Promise<Store> {
       const { MemoryStore } = await import("./memory-store");
       cached = await MemoryStore.create();
     }
-    await cached.ensureSeeded();
     return cached;
   })();
-  return cachedPromise;
+  const store = await cachedPromise;
+  if (waitForSeed) await store.ensureSeeded();
+  else void store.ensureSeeded().catch(() => null);
+  return store;
 }
 
 export function storeMode(): StoreMode {

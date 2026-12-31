@@ -109,6 +109,30 @@ export class MemoryStore implements Store {
   async getStudentByUserId(userId: string) {
     return this.data.students.find((s) => s.userId === userId) ?? null;
   }
+  async getStudentDashboard(userId: string) {
+    const student = this.data.students.find((s) => s.userId === userId);
+    if (!student) return null;
+    return {
+      student,
+      attendance: this.data.attendance
+        .filter((a) => a.studentId === student.id)
+        .sort((a, b) => b.date.localeCompare(a.date)),
+      results: this.data.results.filter((r) => r.studentId === student.id),
+      invoices: this.data.invoices
+        .filter((i) => i.studentId === student.id)
+        .sort((a, b) => b.year - a.year || b.month - a.month),
+      assignments: this.data.assignments
+        .filter((a) => a.classId === student.classId)
+        .sort((a, b) => a.dueAt.localeCompare(b.dueAt)),
+      submissions: this.data.submissions
+        .filter((s) => s.studentId === student.id)
+        .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)),
+      notifications: this.data.notifications
+        .filter((n) => n.userId === userId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, 8),
+    };
+  }
   private assertStudentUnique(s: Student, excludeId?: string) {
     const others = this.data.students.filter((x) => x.id !== excludeId);
     if (others.some((x) => x.classId === s.classId && x.rollNo === s.rollNo)) {

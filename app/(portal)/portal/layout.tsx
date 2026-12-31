@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Dock, LogoutButton, ThemeToggle } from "@/components/chrome";
 import {
   LazyChatbot, LazyCommandPalette, LazyPasswordChangeBanner,
@@ -46,13 +46,49 @@ const tabsByRole: Record<Role, { href: string; label: string }[]> = {
   ],
 };
 
+/** Brand block: the only header part that needs site settings. */
+async function PortalBrand({
+  locale, role, name, nameEn,
+}: {
+  locale: "bn" | "en"; role: Role; name: string; nameEn?: string;
+}) {
+  const settings = await getSettings();
+  const t = translator(locale);
+  return (
+    <Link href="/" className="flex items-center gap-3 min-w-0 mr-auto"
+      aria-label={t("{name} — হোমপেজ", { name: settings.schoolName })}>
+      <span
+        className="grid place-items-center rounded-2xl text-white font-bold shrink-0"
+        style={{ width: 44, height: 44, background: "var(--grad)", fontFamily: "var(--font-en)" }}
+        aria-hidden
+      >
+        CM
+      </span>
+      <span className="min-w-0">
+        <span className="block font-bold leading-tight break-words">
+          {settings.schoolName}
+        </span>
+        <span className="muted block text-xs leading-tight">
+          {t("{role} পোর্টাল · {name}", { role: roleLabel(role, locale), name: loc(locale, name, nameEn) })}
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+async function PortalChatbot() {
+  const settings = await getSettings();
+  return <LazyChatbot schoolName={settings.schoolName} />;
+}
+
 export default async function PortalLayout({ children }: { children: ReactNode }) {
   const session = await getSession();
   if (!session) redirect("/login?next=/portal");
-  const [locale, settings] = await Promise.all([
-    getLocale(),
-    getSettings(),
-  ]);
+  // Settings are NOT awaited here: the header shell, tabs and the
+  // page loading skeleton stream immediately after login navigation,
+  // and the brand/chatbot fill in behind Suspense when the (cached)
+  // settings resolve.
+  const locale = await getLocale();
   const t = translator(locale);
   const mode = storeMode();
   // From the signed session claim — no extra DB round trip per portal
@@ -64,24 +100,22 @@ export default async function PortalLayout({ children }: { children: ReactNode }
       <header className="glass no-print sticky top-0 z-40">
         <div className="mx-auto w-full max-w-6xl px-4 py-3">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <Link href="/" className="flex items-center gap-3 min-w-0 mr-auto"
-              aria-label={t("{name} — হোমপেজ", { name: settings.schoolName })}>
-              <span
-                className="grid place-items-center rounded-2xl text-white font-bold shrink-0"
-                style={{ width: 44, height: 44, background: "var(--grad)", fontFamily: "var(--font-en)" }}
-                aria-hidden
-              >
-                CM
-              </span>
-              <span className="min-w-0">
-                <span className="block font-bold leading-tight break-words">
-                  {settings.schoolName}
+            <Suspense fallback={
+              <span className="flex items-center gap-3 min-w-0 mr-auto" aria-hidden>
+                <span
+                  className="grid place-items-center rounded-2xl text-white font-bold shrink-0"
+                  style={{ width: 44, height: 44, background: "var(--grad)", fontFamily: "var(--font-en)" }}
+                >
+                  CM
                 </span>
-                <span className="muted block text-xs leading-tight">
-                  {t("{role} পোর্টাল · {name}", { role: roleLabel(session.role, locale), name: loc(locale, session.name, session.nameEn) })}
-                </span>
+                <span className="skeleton block" style={{ width: 140, height: 32 }} />
               </span>
-            </Link>
+            }>
+              <PortalBrand
+                locale={locale} role={session.role}
+                name={session.name} nameEn={session.nameEn}
+              />
+            </Suspense>
             <span
               className={`badge ${mode === "database" ? "badge-green" : "badge-amber"}`}
               title={mode === "database"
@@ -110,7 +144,9 @@ export default async function PortalLayout({ children }: { children: ReactNode }
       </main>
 
       <Dock />
-      <LazyChatbot schoolName={settings.schoolName} />
+      <Suspense fallback={null}>
+        <PortalChatbot />
+      </Suspense>
     </div>
   );
 }

@@ -49,6 +49,41 @@ export async function studentBundle(student: Student) {
   };
 }
 
+/**
+ * Student dashboard data in as few round trips as possible: one store
+ * query for the student's own rows, in parallel with the cached
+ * exams/subjects/classes. The seed check runs in the background; a
+ * miss (empty first-run database) waits for it and retries once.
+ */
+export async function studentDashboardBundle(userId: string) {
+  const store = await getStore({ waitForSeed: false });
+  const [dashboard, exams, subjects, classes] = await Promise.all([
+    (async () => {
+      const first = await store.getStudentDashboard(userId);
+      if (first) return first;
+      await store.ensureSeeded();
+      return store.getStudentDashboard(userId);
+    })(),
+    listCachedExams(),
+    listCachedSubjects(),
+    listCachedClasses(),
+  ]);
+  if (!dashboard) return null;
+  const { student, attendance, results, invoices } = dashboard;
+  const due = invoices.filter((i) => i.status !== "PAID" && i.status !== "WAIVED");
+  const dueTotal = due.reduce((s, i) => s + (i.amount - i.discount), 0);
+  const byExam = exams.map((exam) => {
+    const rows = results.filter((r) => r.examId === exam.id);
+    return { exam, rows, gpa: overallGpa(rows) };
+  }).filter((x) => x.rows.length > 0);
+  return {
+    ...dashboard,
+    attendancePct: attendancePct(attendance),
+    due, dueTotal, exams, subjects, classes, byExam,
+    classRoom: classes.find((c) => c.id === student.classId) ?? null,
+  };
+}
+
 export function classLabel(
   classes: { id: string; name: string; nameEn?: string; section: string }[],
   classId: string,

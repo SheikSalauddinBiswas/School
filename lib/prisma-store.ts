@@ -306,6 +306,46 @@ export class PrismaStore implements Store {
     const r = await prisma.student.findUnique({ where: { userId } });
     return r ? mapStudent(r as unknown as Record<string, unknown>) : null;
   }
+  async getStudentDashboard(userId: string) {
+    // One relation query = one Neon round trip for the whole student
+    // dashboard, instead of student + seven parallel list queries
+    // (which serialise when the pooled connection limit is low).
+    const r = await prisma.student.findUnique({
+      where: { userId },
+      include: {
+        attendance: { orderBy: { date: "desc" } },
+        results: true,
+        feeInvoices: { orderBy: [{ year: "desc" }, { month: "desc" }] },
+        submissions: { orderBy: { submittedAt: "desc" } },
+        classRoom: {
+          select: { assignments: { orderBy: { dueAt: "asc" } } },
+        },
+        user: {
+          select: {
+            notifications: { orderBy: { createdAt: "desc" }, take: 8 },
+          },
+        },
+      },
+    });
+    if (!r) return null;
+    const { attendance, results, feeInvoices, submissions, classRoom, user, ...student } = r;
+    return {
+      student: mapStudent(student as unknown as Record<string, unknown>),
+      attendance: attendance.map((a) =>
+        this.mapAttendance(a as unknown as Record<string, unknown>)),
+      results: results as unknown as ResultRow[],
+      invoices: feeInvoices.map((i) =>
+        this.mapInvoice(i as unknown as Record<string, unknown>)),
+      assignments: classRoom.assignments.map((a) =>
+        this.mapAssignment(a as unknown as Record<string, unknown>)),
+      submissions: submissions.map((s) => ({
+        ...s, submittedAt: s.submittedAt.toISOString(),
+      })) as Submission[],
+      notifications: user.notifications.map((n) => ({
+        ...n, createdAt: n.createdAt.toISOString(),
+      })),
+    };
+  }
   async createStudent(s: Student) {
     const r = await prisma.student.create({
       data: { ...s, dateOfBirth: s.dateOfBirth ? new Date(s.dateOfBirth) : null },

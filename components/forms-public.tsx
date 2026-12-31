@@ -1015,12 +1015,36 @@ export function LoginForm({ next, demoAccounts }: { next?: string; demoAccounts?
   const [busy, setBusy] = useState(false);
   const [busyLabel, setBusyLabel] = useState("");
 
+  // Warm the login path while the user reads the page: one idle
+  // health ping wakes the serverless function, opens the pooled DB
+  // connection and runs the per-instance seed check, so the actual
+  // login click doesn't pay cold-start + connection setup. (Portal
+  // route prefetch is deliberately not used: unauthenticated prefetch
+  // hits the middleware redirect to /login and could cache it.)
+  useEffect(() => {
+    const warm = () => {
+      void fetch("/api/health", { cache: "no-store" }).catch(() => null);
+    };
+    const idle = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (idle.requestIdleCallback) {
+      const id = idle.requestIdleCallback(warm, { timeout: 1500 });
+      return () => idle.cancelIdleCallback?.(id);
+    }
+    const id = window.setTimeout(warm, 400);
+    return () => window.clearTimeout(id);
+  }, []);
+
   const doLogin = async (loginEmail: string, loginPassword: string, label: string) => {
     if (busy) return;
     setBusy(true);
     setBusyLabel(label);
     setFormError("");
-    const result = await apiPost<{ user: { role: string; name: string } }>("/api/auth/login", {
+    const result = await apiPost<{
+      user: { role: string; name: string }; destination?: string;
+    }>("/api/auth/login", {
       email: loginEmail.trim(),
       password: loginPassword,
     });
@@ -1030,7 +1054,9 @@ export function LoginForm({ next, demoAccounts }: { next?: string; demoAccounts?
       setFormError(result.message);
       return;
     }
-    const destination = safeNext(next) ?? ROLE_HOME[result.data.user.role] ?? "/portal";
+    const destination = safeNext(next)
+      ?? safeNext(result.data.destination)
+      ?? ROLE_HOME[result.data.user.role] ?? "/portal";
     // push alone fetches the portal; a following refresh() invalidated
     // the router cache and fetched it a second time, doubling the wait.
     router.push(destination);

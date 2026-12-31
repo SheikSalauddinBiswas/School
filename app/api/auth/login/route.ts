@@ -3,7 +3,7 @@ import { translator } from "@/lib/i18n";
 import { localeFromRequest } from "@/lib/i18n-server";
 import bcrypt from "bcryptjs";
 import { after } from "next/server";
-import { setSessionCookie } from "@/lib/auth";
+import { roleHome, setSessionCookie } from "@/lib/auth";
 import {
   audit, clearLoginFailures, fail, loginLockRemainingMs, ok, rateLimit,
   recordLoginFailure,
@@ -33,8 +33,23 @@ export async function POST(req: Request) {
     return fail(429, "locked", t("৫ বার ভুল পাসওয়ার্ড হয়েছে। {minutes} মিনিট পরে আবার চেষ্টা করুন।",
         { minutes: num(Math.ceil(lockedMs / 60000), locale) }));
   }
-  const store = await getStore();
-  const user = await store.findUserByEmail(email);
+  // Don't block login on the cold-instance seed check (a Neon round
+  // trip): query immediately, seed check runs in the background. On a
+  // miss, wait for seeding and retry once so first-run demo login on
+  // an empty database still works; the dummy bcrypt compare runs in
+  // parallel with that wait so failure timing stays equalised.
+  const store = await getStore({ waitForSeed: false });
+  let user = await store.findUserByEmail(email);
+  if (!user) {
+    const [, seededUser] = await Promise.all([
+      bcrypt.compare(password, DUMMY_HASH),
+      (async () => {
+        await store.ensureSeeded();
+        return store.findUserByEmail(email);
+      })(),
+    ]);
+    user = seededUser;
+  }
   // Always run a bcrypt compare (dummy hash when missing) so response
   // timing does not reveal whether the account exists.
   const passwordOk = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
@@ -62,5 +77,9 @@ export async function POST(req: Request) {
   // Audit write runs after the response is sent (after()) so a slow
   // Neon round trip never delays landing in the portal.
   after(() => audit(session, "LOGIN_SUCCESS", "User", user.id, email));
-  return ok({ user: session, mustChangePassword: user.mustChangePassword });
+  return ok({
+    user: session,
+    mustChangePassword: user.mustChangePassword,
+    destination: roleHome(user.role),
+  });
 }
