@@ -121,6 +121,8 @@ export interface Store {
   listPayments(): Promise<Payment[]>;
 
   listAssignments(): Promise<Assignment[]>;
+  listAssignmentsByClass(classId: string): Promise<Assignment[]>;
+  listSubmissionsByStudent(studentId: string): Promise<Submission[]>;
   createAssignment(a: Assignment): Promise<Assignment>;
   listSubmissions(): Promise<Submission[]>;
   /** Resubmission clears previous feedback/grade. */
@@ -144,22 +146,27 @@ export interface Store {
 }
 
 let cached: Store | null = null;
+let cachedPromise: Promise<Store> | null = null;
 
 export async function getStore(): Promise<Store> {
   if (cached) {
     await cached.ensureSeeded();
     return cached;
   }
-  const hasDb = Boolean(process.env.DATABASE_URL);
-  if (hasDb) {
-    const { PrismaStore } = await import("./prisma-store");
-    cached = new PrismaStore();
-  } else {
-    const { MemoryStore } = await import("./memory-store");
-    cached = await MemoryStore.create();
-  }
-  await cached.ensureSeeded();
-  return cached;
+  // Dedupe concurrent cold-instance initialisation.
+  cachedPromise ??= (async () => {
+    const hasDb = Boolean(process.env.DATABASE_URL);
+    if (hasDb) {
+      const { PrismaStore } = await import("./prisma-store");
+      cached = new PrismaStore();
+    } else {
+      const { MemoryStore } = await import("./memory-store");
+      cached = await MemoryStore.create();
+    }
+    await cached.ensureSeeded();
+    return cached;
+  })();
+  return cachedPromise;
 }
 
 export function storeMode(): StoreMode {

@@ -7,6 +7,7 @@ import { monthName, num, taka } from "@/lib/format";
 import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { getStore } from "@/lib/store";
+import { listCachedNotices } from "@/lib/public-data";
 import { NoProfile, NoticeList, NotificationList, RoutineTable, SectionCard, gpaText, requireRole, subjectsForLevel, yearText } from "../_shared";
 import { loc, locField } from "@/lib/content-i18n";
 
@@ -22,7 +23,7 @@ export default async function StudentDashboardPage() {
 
   const [bundle, notices] = await Promise.all([
     studentBundle(student),
-    store.listNotices(),
+    listCachedNotices(),
   ]);
   const latestGpa = bundle.byExam[bundle.byExam.length - 1];
   const pendingAssignments = bundle.assignments.filter(

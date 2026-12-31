@@ -2,6 +2,7 @@ import { num } from "@/lib/format";
 import { translator } from "@/lib/i18n";
 import { localeFromRequest } from "@/lib/i18n-server";
 import bcrypt from "bcryptjs";
+import { after } from "next/server";
 import { setSessionCookie } from "@/lib/auth";
 import {
   audit, clearLoginFailures, fail, loginLockRemainingMs, ok, rateLimit,
@@ -28,7 +29,7 @@ export async function POST(req: Request) {
 
   const lockedMs = loginLockRemainingMs(email);
   if (lockedMs > 0) {
-    await audit(null, "LOGIN_LOCKED", "User", null, email);
+    after(() => audit(null, "LOGIN_LOCKED", "User", null, email));
     return fail(429, "locked", t("৫ বার ভুল পাসওয়ার্ড হয়েছে। {minutes} মিনিট পরে আবার চেষ্টা করুন।",
         { minutes: num(Math.ceil(lockedMs / 60000), locale) }));
   }
@@ -42,11 +43,11 @@ export async function POST(req: Request) {
     const actor = user
       ? { id: user.id, email: user.email, name: user.name, nameEn: user.nameEn, role: user.role }
       : null;
-    await audit(actor, "LOGIN_FAILURE", "User", user?.id ?? null, email);
+    after(() => audit(actor, "LOGIN_FAILURE", "User", user?.id ?? null, email));
     const remaining = recordLoginFailure(email);
     if (remaining > 0) {
-      await audit(actor, "LOGIN_LOCKOUT", "User", user?.id ?? null,
-        t("{email}: ৫ বার ব্যর্থ, ১৫ মিনিট লক", { email }));
+      after(() => audit(actor, "LOGIN_LOCKOUT", "User", user?.id ?? null,
+        t("{email}: ৫ বার ব্যর্থ, ১৫ মিনিট লক", { email })));
       return fail(429, "locked", t("৫ বার ভুল পাসওয়ার্ড হয়েছে। ১৫ মিনিটের জন্য লগইন বন্ধ আছে।"));
     }
     return fail(401, "invalid_credentials", t("ইমেইল বা পাসওয়ার্ড সঠিক নয়।"));
@@ -58,6 +59,8 @@ export async function POST(req: Request) {
     mustChangePassword: user.mustChangePassword,
   };
   await setSessionCookie(session);
-  await audit(session, "LOGIN_SUCCESS", "User", user.id, email);
+  // Audit write runs after the response is sent (after()) so a slow
+  // Neon round trip never delays landing in the portal.
+  after(() => audit(session, "LOGIN_SUCCESS", "User", user.id, email));
   return ok({ user: session, mustChangePassword: user.mustChangePassword });
 }

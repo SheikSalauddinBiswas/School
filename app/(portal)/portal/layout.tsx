@@ -12,7 +12,7 @@ import { getSession } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
 import { translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
-import { getStore, storeMode } from "@/lib/store";
+import { storeMode } from "@/lib/store";
 import type { Role } from "@/lib/types";
 import { roleLabel } from "./_shared";
 
@@ -49,16 +49,15 @@ const tabsByRole: Record<Role, { href: string; label: string }[]> = {
 export default async function PortalLayout({ children }: { children: ReactNode }) {
   const session = await getSession();
   if (!session) redirect("/login?next=/portal");
-  const [locale, settings, me] = await Promise.all([
+  const [locale, settings] = await Promise.all([
     getLocale(),
     getSettings(),
-    getStore().then((store) => store.findUserById(session.id)).catch(() => null),
   ]);
   const t = translator(locale);
   const mode = storeMode();
-  const mustChangePassword = Boolean(
-    (me as { mustChangePassword?: boolean } | null)?.mustChangePassword,
-  );
+  // From the signed session claim — no extra DB round trip per portal
+  // navigation just to decide whether to show the banner.
+  const mustChangePassword = Boolean(session.mustChangePassword);
 
   return (
     <div className="min-h-screen flex flex-col">

@@ -1031,8 +1031,9 @@ export function LoginForm({ next, demoAccounts }: { next?: string; demoAccounts?
       return;
     }
     const destination = safeNext(next) ?? ROLE_HOME[result.data.user.role] ?? "/portal";
+    // push alone fetches the portal; a following refresh() invalidated
+    // the router cache and fetched it a second time, doubling the wait.
     router.push(destination);
-    router.refresh();
   };
 
   const submit = (event: FormEvent) => {
@@ -1099,7 +1100,12 @@ export function LoginForm({ next, demoAccounts }: { next?: string; demoAccounts?
           aria-busy={busy}
           style={{ minHeight: 52 }}
         >
-          {busy ? busyLabel || t("লগইন হচ্ছে…") : t("লগইন করুন")}
+          {busy ? (
+            <span className="inline-flex items-center gap-2">
+              <span aria-hidden="true" className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              {busyLabel || t("লগইন হচ্ছে…")}
+            </span>
+          ) : t("লগইন করুন")}
         </button>
         <p className="muted mt-3 text-center text-sm">
           {t("পাসওয়ার্ড ভুলে গেছেন? প্রতিষ্ঠানের অফিসে যোগাযোগ করুন — অ্যাডমিন নতুন পাসওয়ার্ড দিতে পারবেন।")}
@@ -1117,10 +1123,19 @@ export function LoginForm({ next, demoAccounts }: { next?: string; demoAccounts?
               className="card p-4 text-left"
               style={{ minHeight: 44 }}
               disabled={busy}
+              aria-busy={busy}
               onClick={() => demoLogin(account)}
               aria-label={t("{role} ডেমো অ্যাকাউন্টে লগইন করুন", { role: t(account.role) })}
             >
-              <span className="block font-bold">{t(account.role)}</span>
+              <span className="flex items-center gap-2 font-bold">
+                {busy ? (
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
+                  />
+                ) : null}
+                {busy ? busyLabel || t("লগইন হচ্ছে…") : t(account.role)}
+              </span>
               <span className="muted block break-all text-xs" style={{ fontFamily: "var(--font-en)" }}>
                 {account.email}
               </span>

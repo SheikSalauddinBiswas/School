@@ -139,9 +139,15 @@ const teacherInclude = { subjectLinks: true, classLinks: true } as const;
  * count query per server instance decides whether any work is needed.
  */
 async function fillMissingContentEnglish(): Promise<void> {
+  // Trigger ONLY on the known seeded rows. A prefix match also catches
+  // admin-created rows (uid("ntc")/uid("usr")) whose English field was
+  // left empty, which re-ran this whole multi-query job on every cold
+  // serverless instance and blocked the first request (login) for many
+  // seconds over Neon.
+  const seededNoticeIds = Object.keys(SEED_ENGLISH_PATCHES.notice ?? {});
   const [noticeMissing, userMissing] = await Promise.all([
-    prisma.notice.count({ where: { id: { startsWith: "ntc_" }, titleEn: "" } }),
-    prisma.user.count({ where: { id: { startsWith: "usr_" }, nameEn: "" } }),
+    prisma.notice.count({ where: { id: { in: seededNoticeIds }, titleEn: "" } }),
+    prisma.user.count({ where: { id: "usr_admin", nameEn: "" } }),
   ]);
   if (noticeMissing === 0 && userMissing === 0) return;
   const db = prisma as unknown as Record<string, {
@@ -198,16 +204,25 @@ async function fillMissingContentEnglish(): Promise<void> {
 
 export class PrismaStore implements Store {
   readonly mode = "database" as const;
-  private seeded = false;
+  private seedPromise: Promise<void> | null = null;
+  private fillPromise: Promise<void> | null = null;
 
   async ensureSeeded() {
-    if (this.seeded) return;
-    // Demo data is seeded into a real database ONLY when explicitly
-    // opted in (DEMO_MODE=true or SEED_DEMO_DATA=true).
-    if (shouldSeedDemoData()) await seedDatabaseIfEmpty();
-    await fillMissingContentEnglish().catch((e) =>
+    // Memoized promise: concurrent first requests on a cold instance
+    // share one seed check instead of each running it.
+    this.seedPromise ??= (async () => {
+      // Demo data is seeded into a real database ONLY when explicitly
+      // opted in (DEMO_MODE=true or SEED_DEMO_DATA=true).
+      if (shouldSeedDemoData()) await seedDatabaseIfEmpty();
+    })();
+    await this.seedPromise;
+    // English backfill is cosmetic (rendering already falls back to the
+    // seeded dictionary), so it must never block a request — least of
+    // all login on a cold instance. Run it once per instance in the
+    // background; it is idempotent and retries on the next instance.
+    this.fillPromise ??= fillMissingContentEnglish().catch((e) =>
       console.error("[i18n] english fill failed", e));
-    this.seeded = true;
+    void this.fillPromise;
   }
 
   async getSettings(): Promise<SiteSettings> {
@@ -592,6 +607,18 @@ export class PrismaStore implements Store {
       data: { ...a, dueAt: new Date(a.dueAt), createdAt: new Date(a.createdAt) },
     });
     return this.mapAssignment(r as unknown as Record<string, unknown>);
+  }
+  async listAssignmentsByClass(classId: string) {
+    const rows = await prisma.assignment.findMany({
+      where: { classId }, orderBy: { dueAt: "asc" },
+    });
+    return rows.map((r) => this.mapAssignment(r as unknown as Record<string, unknown>));
+  }
+  async listSubmissionsByStudent(studentId: string) {
+    const rows = await prisma.submission.findMany({
+      where: { studentId }, orderBy: { submittedAt: "desc" },
+    });
+    return rows.map((s) => ({ ...s, submittedAt: s.submittedAt.toISOString() })) as Submission[];
   }
   async listSubmissions() {
     const rows = await prisma.submission.findMany({ orderBy: { submittedAt: "desc" } });

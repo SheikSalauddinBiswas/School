@@ -29,8 +29,8 @@ export async function studentBundle(student: Student) {
       listCachedExams(),
       listCachedSubjects(),
       listCachedClasses(),
-      store.listAssignments(),
-      store.listSubmissions(),
+      store.listAssignmentsByClass(student.classId),
+      store.listSubmissionsByStudent(student.id),
       store.listLibraryLoans(student.id),
       store.listNotifications(student.userId),
     ]);
@@ -43,8 +43,7 @@ export async function studentBundle(student: Student) {
   return {
     student, attendance, attendancePct: attendancePct(attendance),
     results, invoices, due, dueTotal, exams, subjects, classes,
-    assignments: assignments.filter((a) => a.classId === student.classId),
-    submissions: submissions.filter((s) => s.studentId === student.id),
+    assignments, submissions,
     loans, notifications, byExam,
     classRoom: classes.find((c) => c.id === student.classId) ?? null,
   };

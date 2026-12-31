@@ -349,6 +349,12 @@ export class MemoryStore implements Store {
 
   async listAssignments() { return [...this.data.assignments]; }
   async createAssignment(a: SeedCollections["assignments"][number]) { this.data.assignments.unshift(a); return a; }
+  async listAssignmentsByClass(classId: string) {
+    return this.data.assignments.filter((a) => a.classId === classId);
+  }
+  async listSubmissionsByStudent(studentId: string) {
+    return this.data.submissions.filter((s) => s.studentId === studentId);
+  }
   async listSubmissions() { return [...this.data.submissions]; }
   async upsertSubmission(s: Submission) {
     const i = this.data.submissions.findIndex(
