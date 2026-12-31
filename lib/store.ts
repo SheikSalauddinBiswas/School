@@ -169,6 +169,25 @@ let cached: Store | null = null;
 let cachedPromise: Promise<Store> | null = null;
 
 /**
+ * Memoize an async job per instance, but CLEAR the memo when it
+ * rejects so the next call retries. A plain `promise ??= job()` keeps
+ * a rejected promise forever: one transient cold-start database
+ * error then fails every later request on that instance (the portal
+ * error page whose Retry button never recovers, while a fresh login
+ * on a new instance works).
+ */
+export function retryableMemo<T>(job: () => Promise<T>): () => Promise<T> {
+  let memo: Promise<T> | null = null;
+  return () => {
+    memo ??= job().catch((e) => {
+      memo = null;
+      throw e;
+    });
+    return memo;
+  };
+}
+
+/**
  * Resolve the store. By default this waits for the one-per-instance
  * seed check, so first-run seeding is complete before any read.
  *
@@ -190,6 +209,7 @@ export async function getStore(
   }
   // Dedupe concurrent cold-instance initialisation.
   cachedPromise ??= (async () => {
+    try {
     const hasDb = Boolean(process.env.DATABASE_URL);
     if (hasDb) {
       const { PrismaStore } = await import("./prisma-store");
@@ -199,6 +219,10 @@ export async function getStore(
       cached = await MemoryStore.create();
     }
     return cached;
+    } catch (e) {
+      cachedPromise = null; // do not poison the instance on a transient failure
+      throw e;
+    }
   })();
   const store = await cachedPromise;
   if (waitForSeed) await store.ensureSeeded();

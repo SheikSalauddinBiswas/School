@@ -19,6 +19,11 @@ export default function PortalError({ error, reset }: {
       <p className="muted mt-2 max-w-md mx-auto">
         {t("পেজটি লোড করা যায়নি। আপনার তথ্য নিরাপদ আছে — আবার চেষ্টা করুন, না হলে একটু পরে ফিরে আসুন।")}
       </p>
+      {error.digest ? (
+        <p className="muted mt-3 text-xs" dir="ltr">
+          {t("ত্রুটি কোড")}: {error.digest}
+        </p>
+      ) : null}
       <div className="flex flex-wrap justify-center gap-3 mt-5">
         <button type="button" className="btn btn-primary" onClick={() => reset()}>
           {t("আবার চেষ্টা করুন")}

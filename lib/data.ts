@@ -55,18 +55,43 @@ export async function studentBundle(student: Student) {
  * exams/subjects/classes. The seed check runs in the background; a
  * miss (empty first-run database) waits for it and retries once.
  */
+/** Cached reference data is decorative on the dashboard: a cold-cache
+ *  failure degrades that section to empty instead of erroring the
+ *  whole portal page. The student's own rows are NOT degraded. */
+async function safeCached<T>(label: string, fn: () => Promise<T[]>): Promise<T[]> {
+  try {
+    return await fn();
+  } catch (e) {
+    console.error(`[portal] cached ${label} failed, rendering without it`, e);
+    return [];
+  }
+}
+
 export async function studentDashboardBundle(userId: string) {
   const store = await getStore({ waitForSeed: false });
   const [dashboard, exams, subjects, classes] = await Promise.all([
     (async () => {
-      const first = await store.getStudentDashboard(userId);
+      let first;
+      try {
+        first = await store.getStudentDashboard(userId);
+      } catch (e) {
+        // One retry for a transient cold-connection failure; a second
+        // failure is real and reaches the error boundary (with digest).
+        console.error("[portal] student dashboard query failed, retrying once", e);
+        first = await store.getStudentDashboard(userId);
+      }
       if (first) return first;
-      await store.ensureSeeded();
+      try {
+        await store.ensureSeeded();
+      } catch (e) {
+        console.error("[portal] seed check failed on dashboard miss", e);
+        return null;
+      }
       return store.getStudentDashboard(userId);
     })(),
-    listCachedExams(),
-    listCachedSubjects(),
-    listCachedClasses(),
+    safeCached("exams", listCachedExams),
+    safeCached("subjects", listCachedSubjects),
+    safeCached("classes", listCachedClasses),
   ]);
   if (!dashboard) return null;
   const { student, attendance, results, invoices } = dashboard;

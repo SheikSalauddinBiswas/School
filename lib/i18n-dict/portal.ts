@@ -91,6 +91,7 @@ export const dict: Record<string, string> = {
   "কাছে আছে": "With you",
   "কার্ডটিতে ক্লিক করলে পেছনের দিক (QR কোড ও জরুরি যোগাযোগ) দেখা যাবে।": "Tap the card to see the back (QR code and emergency contact).",
   "কিছু একটা সমস্যা হয়েছে": "Something went wrong",
+  "ত্রুটি কোড": "Error code",
   "কোনো বকেয়া নেই": "Nothing outstanding",
   "কোনো বিষয় বরাদ্দ নেই": "No subject assigned",
   "কোনো শ্রেণি বরাদ্দ নেই": "No class assigned",

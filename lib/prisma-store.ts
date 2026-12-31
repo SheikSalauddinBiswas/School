@@ -3,7 +3,7 @@ import { shouldSeedDemoData } from "./env";
 import { buildSeed, DEFAULT_SETTINGS, SEED_ENGLISH_PATCHES, type SeedCollections } from "./seed-data";
 import { seededEn } from "./content-i18n";
 import { fillMissingEnglishSettings } from "./settings-i18n";
-import { notFoundError, type PromotionUpdate, type Store } from "./store";
+import { notFoundError, retryableMemo, type PromotionUpdate, type Store } from "./store";
 import type {
   Admission, Assignment, Attendance, ClassRoom, Exam, FeeInvoice, Guardian,
   Notice, Payment, ResultRow, SiteSettings, Student, Subject, Submission,
@@ -204,24 +204,27 @@ async function fillMissingContentEnglish(): Promise<void> {
 
 export class PrismaStore implements Store {
   readonly mode = "database" as const;
-  private seedPromise: Promise<void> | null = null;
+  // Retryable memo: concurrent first requests on a cold instance
+  // share one seed check, but a transient failure (Neon cold start /
+  // pool timeout) clears the memo so the next request retries instead
+  // of failing forever on this instance.
+  private runSeedCheck = retryableMemo(async () => {
+    // Demo data is seeded into a real database ONLY when explicitly
+    // opted in (DEMO_MODE=true or SEED_DEMO_DATA=true).
+    if (shouldSeedDemoData()) await seedDatabaseIfEmpty();
+  });
   private fillPromise: Promise<void> | null = null;
 
   async ensureSeeded() {
-    // Memoized promise: concurrent first requests on a cold instance
-    // share one seed check instead of each running it.
-    this.seedPromise ??= (async () => {
-      // Demo data is seeded into a real database ONLY when explicitly
-      // opted in (DEMO_MODE=true or SEED_DEMO_DATA=true).
-      if (shouldSeedDemoData()) await seedDatabaseIfEmpty();
-    })();
-    await this.seedPromise;
+    await this.runSeedCheck();
     // English backfill is cosmetic (rendering already falls back to the
     // seeded dictionary), so it must never block a request — least of
     // all login on a cold instance. Run it once per instance in the
     // background; it is idempotent and retries on the next instance.
-    this.fillPromise ??= fillMissingContentEnglish().catch((e) =>
-      console.error("[i18n] english fill failed", e));
+    this.fillPromise ??= fillMissingContentEnglish().catch((e) => {
+      console.error("[i18n] english fill failed", e);
+      this.fillPromise = null; // retry on a later request/instance
+    });
     void this.fillPromise;
   }
 
@@ -336,12 +339,12 @@ export class PrismaStore implements Store {
       results: results as unknown as ResultRow[],
       invoices: feeInvoices.map((i) =>
         this.mapInvoice(i as unknown as Record<string, unknown>)),
-      assignments: classRoom.assignments.map((a) =>
+      assignments: (classRoom?.assignments ?? []).map((a) =>
         this.mapAssignment(a as unknown as Record<string, unknown>)),
       submissions: submissions.map((s) => ({
         ...s, submittedAt: s.submittedAt.toISOString(),
       })) as Submission[],
-      notifications: user.notifications.map((n) => ({
+      notifications: (user?.notifications ?? []).map((n) => ({
         ...n, createdAt: n.createdAt.toISOString(),
       })),
     };

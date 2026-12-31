@@ -20,7 +20,12 @@ export default async function StudentDashboardPage() {
   // in parallel with cached notices — no sequential student-then-bundle.
   const [bundle, notices] = await Promise.all([
     studentDashboardBundle(session.id),
-    listCachedNotices(),
+    // Notices are a side section: never let a cold-cache failure
+    // take down the whole dashboard.
+    listCachedNotices().catch((e) => {
+      console.error("[portal] cached notices failed, rendering without them", e);
+      return [];
+    }),
   ]);
   if (!bundle) return <NoProfile what="শিক্ষার্থী" />;
   const { student } = bundle;
