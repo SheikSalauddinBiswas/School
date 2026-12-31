@@ -36,17 +36,13 @@ export default async function LoginPage({
   const t = translator(locale);
   if (session) redirect("/portal");
 
-  // Demo one-click accounts exist only in demo mode (no DATABASE_URL);
-  // defined server-side so passwords never ship in the client bundle
-  // of a real deployment.
+  // Only the student demo one-click login is shown (md's instruction,
+  // 2026-12-31); admin/teacher/guardian demo credentials are never
+  // presented on the login page — those accounts still exist for
+  // manual login. Demo mode only, defined server-side.
   const demoAccounts: DemoAccount[] | undefined =
     isDemoMode()
-      ? [
-          { role: t("অ্যাডমিন"), email: "admin@campusmark.edu", password: "admin123" },
-          { role: t("শিক্ষক"), email: "teacher@campusmark.edu", password: "teacher123" },
-          { role: t("শিক্ষার্থী"), email: "student@campusmark.edu", password: "student123" },
-          { role: t("অভিভাবক"), email: "guardian@campusmark.edu", password: "guardian123" },
-        ]
+      ? [{ role: t("শিক্ষার্থী"), email: "student@campusmark.edu", password: "student123" }]
       : undefined;
 
   return (

@@ -1109,7 +1109,7 @@ export function LoginForm({ next, demoAccounts }: { next?: string; demoAccounts?
       {demoAccounts && demoAccounts.length > 0 ? (
       <div className="mt-7 border-t pt-6" style={{ borderColor: "var(--border)" }}>
         <h2 className="text-center font-bold">{t("ডেমো অ্যাকাউন্টে এক ক্লিকে লগইন")}</h2>
-        <div className="mt-4 grid grid-cols-2 gap-3">
+        <div className="mt-4 grid grid-cols-1 gap-3">
           {demoAccounts.map((account) => (
             <button
               key={account.email}

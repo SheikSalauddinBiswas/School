@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     reply = t("ঠিকানা: {address}। হটলাইন: {phone}, ইমেইল: {email}।",
       { address: settings.address, phone: loc(locale, settings.phone), email: settings.email });
   } else if (has("লগইন", "login", "portal", "পাসওয়ার্ড", "password")) {
-    reply = t("/login পেজ থেকে Student/Teacher/Guardian/Admin পোর্টালে ঢুকুন। Demo পরীক্ষার জন্য login পেজেই এক-ক্লিক demo অ্যাকাউন্ট আছে।");
+    reply = t("/login পেজ থেকে Student/Teacher/Guardian/Admin পোর্টালে ঢুকুন। Demo পরীক্ষার জন্য login পেজে শিক্ষার্থী demo অ্যাকাউন্টে এক-ক্লিক লগইন আছে।");
   } else if (has("হ্যালো", "hello", "সালাম", "assalamu") || /\bhi\b/.test(q)) {
     reply = t("ওয়ালাইকুম আসসালাম! আমি {school} ক্যাম্পাস অ্যাসিস্ট্যান্ট। ভর্তি, ফি, রুটিন, পরীক্ষা বা নোটিস নিয়ে জিজ্ঞেস করুন।",
       { school: settings.schoolName });

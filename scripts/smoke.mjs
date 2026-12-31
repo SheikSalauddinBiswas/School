@@ -69,6 +69,19 @@ check("search returns items", search.json?.ok && search.json.data.items.length >
 const chat = await req("/api/chat", { method: "POST", body: { message: "মাসিক ফি কত?" } });
 check("chatbot answers fee question", chat.json?.ok && chat.json.data.reply.includes("ফি"));
 
+// --- login page demo presentation: student demo only ---
+for (const [label, cookie] of [["bangla", undefined], ["english", "cm_locale=en"]]) {
+  const loginPage = await req("/login", { cookie });
+  check(`login page (${label}) shows student demo only`,
+    loginPage.text.includes("student@campusmark.edu") &&
+    !loginPage.text.includes("admin@campusmark.edu") &&
+    !loginPage.text.includes("teacher@campusmark.edu") &&
+    !loginPage.text.includes("guardian@campusmark.edu") &&
+    !loginPage.text.includes("admin123") &&
+    !loginPage.text.includes("teacher123") &&
+    !loginPage.text.includes("guardian123"));
+}
+
 // --- auth guards ---
 console.log("Auth guards");
 const unauthPortal = await req("/portal/student");

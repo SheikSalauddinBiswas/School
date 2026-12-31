@@ -1,7 +1,7 @@
 /* API routes + lib/api, lib/validation, lib/approvals: Bangla source -> English. */
 export const dict: Record<string, string> = {
   " (demo payment)": " (demo payment)",
-  "/login পেজ থেকে Student/Teacher/Guardian/Admin পোর্টালে ঢুকুন। Demo পরীক্ষার জন্য login পেজেই এক-ক্লিক demo অ্যাকাউন্ট আছে।": "Sign in to the Student/Teacher/Guardian/Admin portal from the /login page. For demo testing, the login page has one-click demo accounts.",
+  "/login পেজ থেকে Student/Teacher/Guardian/Admin পোর্টালে ঢুকুন। Demo পরীক্ষার জন্য login পেজে শিক্ষার্থী demo অ্যাকাউন্টে এক-ক্লিক লগইন আছে।": "Sign in to the Student/Teacher/Guardian/Admin portal from the /login page. For demo testing, the login page has a one-click student demo login.",
   "Demo মোড: DATABASE_URL সেট করা নেই, seeded ডেটা সার্ভার মেমোরিতে থাকে এবং restart-এ reset হয়। Production persistence-এর জন্য Vercel-এ Neon সংযুক্ত করুন।": "Demo mode: DATABASE_URL is not set, seeded data is kept in server memory and resets on restart. Connect Neon in Vercel for production persistence.",
   "PostgreSQL (Neon) Prisma দিয়ে সংযুক্ত।": "PostgreSQL (Neon) connected via Prisma.",
   "{date} তারিখে অনুপস্থিত হিসেবে চিহ্নিত করা হয়েছে।": "Marked absent on {date}.",

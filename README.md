@@ -64,12 +64,11 @@ API: `/api/health` `/api/auth/*` `/api/search` `/api/chat` `/api/notices`
 
 | Role | Email | Password |
 |---|---|---|
-| Admin | admin@campusmark.edu | admin123 |
-| Teacher | teacher@campusmark.edu | teacher123 |
 | Student | student@campusmark.edu | student123 |
-| Guardian | guardian@campusmark.edu | guardian123 |
 
-The login page shows one-click demo cards for phone testing.
+The login page shows only the student one-click demo card for phone
+testing; admin/teacher/guardian demo credentials are not displayed
+anywhere (those accounts still exist for manual login).
 **Before entering real student data:** change these passwords (in-app
 password change exists), set a strong `AUTH_SECRET`, and connect Neon.
 
